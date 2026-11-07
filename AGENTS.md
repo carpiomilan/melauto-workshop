@@ -149,8 +149,10 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- Nothing in progress. Build order agreed (below). The first build session starts
-  with step B1.
+- B1a pre-checks done, no code written yet. Blocked on: (1) `supabase-workshop` MCP
+  needs OAuth before project scope can be confirmed; (2) which Vercel account/team
+  to deploy to (CLI is logged in as `cupenhagen`). Node 26, Vercel CLI 64.7 and
+  Supabase CLI 2.75 are installed.
 
 ### Next — build track (agents, in order, fake data only)
 - **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, Vercel
@@ -230,3 +232,7 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-07 · Claude Code / Opus 5.5 · User approved starting the build before the
   export and accountant answers. Build track B1–B5 recorded in §5. · The next agent
   starts at B1. Use fake data only. Nothing goes live until the export reconciles.
+- 2026-11-07 · Claude Code / Opus 5.5 · B1a pre-checks. No personal `supabase` MCP
+  tools loaded (it lives in `~/.mcp.json`, disabled here). `supabase-workshop` not yet
+  authorised. · Supabase CLI login is account-wide: always pass the project ref /
+  `supabase link`, never run `supabase projects list` here.
