@@ -89,6 +89,10 @@ the user sets up a business Vercel account or team and a scoped connection exist
 Until then, scaffold and run locally only. Note that Vercel's Hobby plan is for
 non-commercial use, so a business app likely needs Pro. Check current terms.
 
+**Brand:** the business is Mel Auto Care. Logo, colours and fonts come from
+melautocare.com.au (the business's own site, so fine to use). Pull them into one theme
+file at the start of B3, not before. The current UI is a deliberate placeholder.
+
 **Stack (decided):** Supabase (Postgres, auth, storage) + Next.js on Vercel.
 Twilio or similar for SMS. Responsive web, no native app.
 
