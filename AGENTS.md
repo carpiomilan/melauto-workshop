@@ -276,9 +276,12 @@ that in §6 so the next Claude session reviews the diff.
 | Going live with Xero | All of the above, plus the cutover date |
 
 ### Next — user track
-1. Run the self-serve exports into `exports/`. That's Actions → Export (all 5) and
-   Actions → QuickBooks Export (all types, full date range). This unblocks the most.
-   See `docs/ws-analysis.md` §2.
+1. **Exports requested 2026-11-08** (by the agent, approved): Customers, Vehicles,
+   Suppliers, Products, History and History Items (01/01/2000–08/11/2026), all **emailed**
+   to `milan@melautocare.com.au` (up to an hour). User saves the attachments into
+   `exports/` (gitignored), then deletes the emails. The agent profiles them with counts
+   only (no customer details in chat). **QuickBooks Export not run**: it likely marks
+   records as exported in WS; needs the user's go-ahead. See `docs/ws-analysis.md` §2.
 2. Find the contract end date. It sets the real deadline.
 3. Run through the 4 accountant questions in `docs/ws-analysis.md` §5 (5 minutes).
 4. Ask the floor how jobs are tracked. Statuses look unused (47 of 50 open jobs are
@@ -403,3 +406,7 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   don't clash; Next 16 keeps the previous page mounted but hidden (Activity), so DOM
   queries see two pages, so check visibility. Placeholder GST in `jobs/actions.ts addLine`
   (10%/unit, cents) is B4b's to replace. Local test staff: scratchpad script, not committed.
+- 2026-11-08 · Claude Code / Opus 5.5 · Ran the 6 WS self-serve exports in the user's
+  Chrome (approved: emailed to milan@melautocare.com.au). · WS exports are emailed, not
+  downloaded. The History date fields only accept typed dates confirmed with Tab (Escape
+  clears them; the picker has no year view). QuickBooks export deliberately not run.
