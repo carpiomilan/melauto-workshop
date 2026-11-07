@@ -92,6 +92,10 @@ Link to them.
 - **No real customer data in AI prompts.** Use sample or anonymised data for building.
 - **No go-live without** point-in-time recovery enabled, an external `pg_dump`
   schedule and one tested restore.
+- **Supabase defaults are fail-closed:** auto-expose new tables is OFF and auto-RLS is
+  ON. Every migration that creates a table must explicitly `GRANT` the access it needs
+  and add RLS policies, or the table stays unreachable. That's intended. Never fix it
+  by disabling RLS.
 
 ### Who owns what across agents
 
