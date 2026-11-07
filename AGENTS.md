@@ -168,6 +168,7 @@ that in §6 so the next Claude session reviews the diff.
 | Recomputing historical GST | Cent drift breaks reconciliation |
 | Second Claude account to stretch limits | Likely against Anthropic's terms. Use extra usage or a tier upgrade instead. |
 | Obsidian vault as project handover | Project knowledge belongs in the project folder |
+| OneDrive / Google Drive for automated backups | Saved sign-ins expire or get revoked, so backups silently stop. The user wants it hands-off for a handover to Melandro. |
 
 ---
 
@@ -178,6 +179,13 @@ that in §6 so the next Claude session reviews the diff.
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
+- **B1c storage: recommended Cloudflare R2, awaiting the user's sign-up** (under the
+  business email). Checked 2026-11-07 on the providers' own pages: R2 free tier 10
+  GB-month, then US$0.015/GB-month, free egress, "Oceania" location hint (a hint, not a
+  guarantee), bucket locks + lifecycle deletion. Backblaze B2 has the same features
+  (US$6.95/TB-month) but only US/EU/Canada regions. OneDrive/Google Drive ruled out for
+  automation (see §4b). DB is 11 MB today. Job runner (likely GitHub Actions, private
+  repo under the business) still to decide.
 - **How to push migrations:** the user runs, in one terminal window (not the chat `!`
   prompt, which is a different shell):
   `PW=$(python3 -c 'import urllib.parse,getpass;print(urllib.parse.quote(getpass.getpass("DB password: "),safe=""))')`
