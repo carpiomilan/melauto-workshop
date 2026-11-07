@@ -206,22 +206,15 @@ that in §6 so the next Claude session reviews the diff.
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
 - **B1 is done (B1a, B1b, B1c).** Backups run nightly and the restore test passed on a
   real backup 2026-11-08.
-- **B2 built and tested locally; the user pushes the migration** (same `db push --db-url`
-  procedure below; dry run should list only `20261107143614_draft_core_schema.sql`).
-  **Don't push the seed** (`--include-seed`): `supabase/seed.sql` is local fake data.
-  Whether B3's staff demo on Vercel gets fake data on the live project is a B3 decision.
-  After the push: check `get_advisors` (security + performance) via the MCP.
-- **B1c storage: Cloudflare R2, set up by the user 2026-11-07.** Endpoint
-  `https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com` (not secret).
-  Access key + secret live in the business password manager only. Setup per
-  `docs/backups-r2-setup.md` (bucket `melautocare-db-backups`, Oceania, 30-day lock,
-  90-day delete, account token scoped to the bucket). Comparison notes (under the
-  business email). Checked 2026-11-07 on the providers' own pages: R2 free tier 10
-  GB-month, then US$0.015/GB-month, free egress, "Oceania" location hint (a hint, not a
-  guarantee), bucket locks + lifecycle deletion. Backblaze B2 has the same features
-  (US$6.95/TB-month) but only US/EU/Canada regions. OneDrive/Google Drive ruled out for
-  automation (see §4b). DB is 11 MB today. Job runner (likely GitHub Actions, private
-  repo under the business) still to decide.
+- **B2 done and live** (2026-11-08): `20261107143614_draft_core_schema` pushed; live check
+  10 public tables, all RLS, 0 anon-readable, 0 truncatable, 37 policies, 10 triggers,
+  no seed data. Next is **B3 (booking diary + job card prototype)** `[Sonnet / medium]`.
+  Open B3 decision: fake demo data on the live project so staff can try it on Vercel.
+- **Recommended, user to do:** turn on leaked password protection (Supabase advisor
+  warning; may need a paid plan, unverified).
+- **Pushing migrations:** start the one-line push in the user's terminal tab with
+  `run_in_terminal` so they type the password there. The chat's `!` prompt is a separate
+  shell with no TTY: `PW` is empty there and each attempt is a failed login (3 today).
 - **How to push migrations:** the user runs, in one terminal window (not the chat `!`
   prompt, which is a different shell):
   `PW=$(python3 -c 'import urllib.parse,getpass;print(urllib.parse.quote(getpass.getpass("DB password: "),safe=""))')`
@@ -300,6 +293,7 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — B2 live: migration pushed and verified on the remote project.
 - 2026-11-08 — B2 (local): DRAFT core schema (customers, contacts, vehicles + rego
   history, products, invoices, lines, payments, bookings), fake seed, 28 new pgTAP checks
   (40 total), backup check now requires staff rows, restore test checks every table.
