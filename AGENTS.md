@@ -181,7 +181,9 @@ that in §6 so the next Claude session reviews the diff.
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
-- **B1c storage: Cloudflare R2 (decided). Waiting on the user** to follow
+- **B1c storage: Cloudflare R2, set up by the user 2026-11-07.** Endpoint
+  `https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com` (not secret).
+  Access key + secret live in the business password manager only. Setup per
   `docs/backups-r2-setup.md` (bucket `melautocare-db-backups`, Oceania, 30-day lock,
   90-day delete, account token scoped to the bucket). Comparison notes (under the
   business email). Checked 2026-11-07 on the providers' own pages: R2 free tier 10
