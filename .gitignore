@@ -1,0 +1,14 @@
+# Secrets
+.env*
+!.env.example
+
+# Real customer data from the vendor export. Never commit it.
+exports/
+data/raw/
+*.sql.gz
+
+# Tooling
+node_modules/
+.next/
+.vercel/
+.DS_Store

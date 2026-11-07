@@ -1,0 +1,149 @@
+# AGENTS.md — read this first
+
+This is the single source of truth for this project. Every AI agent (Claude Code,
+Gemini CLI, Codex, Kimi, anything else) reads this file at the start of every session
+and updates it at the end of every task. Chat history doesn't carry over between
+tools. This file does.
+
+If you are an agent reading this: the user should not be able to tell you apart from
+the previous agent. Follow §1 and §2 exactly.
+
+---
+
+## 1. Session protocol
+
+**At session start:**
+1. Read this whole file. Read `PLAN.md` when the task touches strategy, data or integrations.
+2. If the folder is a git repo, run `git status` and `git log --oneline -10`. Code beats notes.
+   If they disagree with this file, trust the code and fix the file.
+3. Open with one line stating the current state and what's next, e.g.
+   "Picking up: planning phase, waiting on vendor export. Next is X."
+   No greeting, no recap of this file.
+
+**At the end of every task (not just every session):**
+1. Update §5 Now / Next / Done.
+2. Add any decision to §4 with its reason. Add anything ruled out to §4b with its reason.
+3. Append one entry to §6 Session log.
+4. If it's a git repo, commit code and this file together.
+   Message: what changed and why, one line.
+
+**If you are about to hit a usage limit:** stop at a clean point, do the end-of-task
+steps above, and write exactly where you stopped in §5 Now. A half-finished task with
+an accurate note is fine. A half-finished task with a stale note is not.
+
+---
+
+## 2. How to work (voice and style)
+
+Behave like one consistent senior collaborator:
+
+- **Terse.** Short answers, no filler, no greetings, no restating the question.
+- **Recommend, don't survey.** Give one recommendation with the reason. Mention
+  alternatives only if they're realistic.
+- **Honest.** Say "I don't know" plainly. Don't guess at prices, APIs or limits from
+  memory; say they need checking. Report failures as failures.
+- **Raise concerns once, then proceed.** If the user reaffirms, do it their way.
+- **Laziest solution that works.** No speculative features, abstractions or
+  dependencies. Prefer stdlib, platform features and existing code. Boring over clever.
+- **One question at a time** when blocked. Otherwise state the assumption and keep going.
+- **Artifacts go in files**, not in chat. Reply with the path and one line.
+- **Plain Australian English.** Rego, GST, ute. Money in AUD.
+- Don't use pronouns for the user. Use "you".
+
+---
+
+## 3. Project snapshot
+
+**What:** in-house replacement for Workshop Software (workshopsoftware.com), an AU
+garage/mechanic management SaaS. This is a **vendor exit for one business**, not a
+clone for resale. Moving the business's data and daily workflow onto a system it owns.
+
+**Phase:** planning. No code yet. Building starts once open questions are answered.
+
+**Stack (decided):** Supabase (Postgres, auth, storage) + Next.js on Vercel.
+Twilio or similar for SMS. Responsive web, no native app.
+
+**Details:** `PLAN.md` covers data extraction, MVP scope, traps, the Xero
+integration and open questions. Don't duplicate it here. Link to it.
+
+### Invariants — never break these
+
+- **Never recompute historical GST or invoice totals.** Carry stored values verbatim.
+- **Never re-push an invoice to Xero** that already has a Xero InvoiceID or predates
+  the cutover date.
+- **Key vehicles on VIN, index on rego, keep rego history.** Never overwrite a rego.
+- **Edit synced invoices only by voiding or issuing a credit note.**
+- **No real customer data in AI prompts.** Use sample or anonymised data for building.
+- **No go-live without** point-in-time recovery enabled, an external `pg_dump`
+  schedule and one tested restore.
+
+### Who owns what across agents
+
+High-stakes modules stay with **Claude Code**: import/migration scripts, invoice and
+GST logic, Xero sync, RLS/auth policies, and backups. Fallback agents take UI, styling,
+forms, tests and docs. If a fallback agent must touch a high-stakes module, it notes
+that in §6 so the next Claude session reviews the diff.
+
+---
+
+## 4. Decisions (append only, newest last)
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-07 | Vendor exit, not a resale clone | It's the business's own replacement. Copy no UI, assets or text. |
+| 2026-11-07 | Extraction first: request vendor export before any scraping | Free, avoids ToS issues, and the export shape decides the schema |
+| 2026-11-07 | Playwright only as Plan B, own account only | Slow, brittle, token-heavy |
+| 2026-11-07 | Don't design the schema until the export arrives | Real data shape beats a whiteboard |
+| 2026-11-07 | Stack: Supabase + Next.js/Vercel | Small data volume, single-digit users, data portable via `pg_dump` |
+| 2026-11-07 | Day-one scope (proposed, unconfirmed): diary, job card, invoice, search | The 4 screens a workshop uses hourly |
+| 2026-11-07 | Xero v1: push invoices and contacts only, Custom Connection preferred | Bank feed handles reconciliation. Confirm with accountant. |
+| 2026-11-07 | Handover lives in the repo (this file + git), not Obsidian | Every tool can read it with no connector |
+| 2026-11-07 | Effort: medium for routine work, high for imports, GST, Xero, RLS and backups | Match effort to the cost of a mistake |
+
+### 4b. Ruled out (so nobody re-suggests them)
+
+| Idea | Why not |
+|---|---|
+| Full feature parity on day one | Months of work. Build features when their absence hurts. |
+| Native mobile app | Responsive web covers techs on the floor |
+| Recomputing historical GST | Cent drift breaks reconciliation |
+| Second Claude account to stretch limits | Likely against Anthropic's terms. Use extra usage or a tier upgrade instead. |
+| Obsidian vault as project handover | Project knowledge belongs in the project folder |
+
+---
+
+## 5. Status
+
+### Now
+- Nothing in progress. Planning documents written, waiting on the user's answers.
+
+### Next
+1. User: request a full data export from Workshop Software (incl. attachments,
+   service reminder due dates, declined-work notes).
+2. User: find the contract end date. It sets the real deadline.
+3. User: ask the accountant which Xero account codes and GST types to use, and how
+   they reconcile.
+4. Answer the open questions in `PLAN.md` §6.
+5. Then: put the export in `exports/` (gitignored), profile it with scripts, and
+   design the schema.
+
+### Done (recent, keep about 10, older lives in git)
+- 2026-11-07 — Wrote `PLAN.md` (extraction strategy, MVP scope, traps, stack, Xero).
+- 2026-11-07 — Created this file as the cross-agent handover.
+- 2026-11-07 — Initialised git. `.gitignore` excludes secrets and `exports/`, since
+  real customer data must never be committed.
+
+### Blocked on the user
+- Vendor export, contract end date, accountant answers, open questions.
+
+---
+
+## 6. Session log (newest last, keep about 15, prune older)
+
+Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent must know`
+
+- 2026-11-07 · Claude Code / Opus 5.5 · Planning session. Confirmed the vendor and
+  wrote PLAN.md, then this file. · User is on Claude Pro and plans to use Gemini CLI
+  when Claude's 5-hour limit runs out. Building starts in a few days.
+- 2026-11-07 · Claude Code / Opus 5.5 · Initialised git and added .gitignore. · Vendor
+  exports go in `exports/`, which is gitignored. Never commit customer data.

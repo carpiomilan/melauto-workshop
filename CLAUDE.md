@@ -1,0 +1,4 @@
+@AGENTS.md
+
+AGENTS.md is the shared working document for every AI agent on this project.
+Follow its session protocol: read it first, update it at the end of every task.
