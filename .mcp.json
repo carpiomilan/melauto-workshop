@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "supabase-workshop": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=dyygxhytilbtwrzgnlep&read_only=true"
+    }
+  }
+}

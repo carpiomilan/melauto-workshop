@@ -74,6 +74,13 @@ clone for resale. Moving the business's data and daily workflow onto a system it
 now, go live only on verified real data. Go-live is gated on the export reconciling
 and the accountant's answers.
 
+**Supabase project:** ref `dyygxhytilbtwrzgnlep`, in its own organization, separate
+from the user's personal Supabase. The agent connection is the `supabase-workshop`
+MCP server in `.mcp.json`, scoped to this project and **read-only**. Schema changes
+go through migration files in git plus the Supabase CLI, never live edits. The
+user's personal `supabase` server (from `~/.mcp.json`) is disabled for this folder via
+`.claude/settings.local.json`. Never re-enable it here.
+
 **Stack (decided):** Supabase (Postgres, auth, storage) + Next.js on Vercel.
 Twilio or similar for SMS. Responsive web, no native app.
 
