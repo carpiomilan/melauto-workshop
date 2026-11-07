@@ -5,7 +5,7 @@ on:
     # 16:23 UTC = 3:23am AEDT / 2:23am AEST. Off the hour, when GitHub is less busy.
     # GitHub emails failures to whoever LAST EDITED this cron line, so the business
     # account (carpiomilan) must make the last edit to it. See docs/backups.md.
-    - cron: "23 16 * * *"
+    - cron: "27 16 * * *"
   workflow_dispatch: {}
 
 permissions:
