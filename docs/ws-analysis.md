@@ -181,8 +181,57 @@ line amount, line cost, comment.
 - **This matters at cutover.** These IDs are how we enforce "never re-push an invoice
   that's already in Xero" and "match existing Xero contacts". They need to come across
   in the migration, so check whether the CSV export includes them. If not, the API does.
-- Purchase-account mappings (labour, stock, consumables and so on) are empty, so
-  supplier invoices probably aren't synced to Xero, or are synced with defaults.
+- No tracking categories are in use.
+
+### Current mapping (read from WS → Integrations → Xero, 2026-11-07)
+
+| Setting | Xero account / tax type |
+|---|---|
+| Labour, stock, consumable, accessories, tyres, sublet sales | **200 – Sales** (all the same) |
+| Freight sales | 209 – WS – Freight Revenue |
+| Credits (credit notes) | 200 – Sales |
+| Credit refunds | 11100 – Business Trans Acct |
+| Customer deposits | *(not set)* |
+| Customer payments | **11100 – Business Trans Acct** (default payment type: Debit Card) |
+| Supplier invoices and supplier credits | 310 – Cost of Goods Sold |
+| Freight purchases | 425 – Freight & Courier |
+| Supplier payments | 11100 – Business Trans Acct |
+| Sales tax type | GST on Income (OUTPUT, 10%) |
+| Purchases tax type | **GST Free Income (EXEMPTOUTPUT)** ⚠️ |
+| Default for imported customers | Cash |
+
+Xero tax rates available: GST on Income, GST on Expenses, GST Free Income, GST Free
+Expenses, GST on Imports, BAS Excluded.
+
+**What this means for the new system:**
+
+- **v1 sync is simple.** Every sales line goes to 200, except freight, which goes to 209.
+  There's no labour/parts split to replicate.
+- **WS pushes customer payments into Xero** against the bank account (11100), and they're
+  then matched against the bank feed. So the new system must push payments too, not
+  just invoices, unless the accountant wants to change the process. This **revises the
+  PLAN.md §5b assumption** of invoices and contacts only.
+- **The purchases tax type looks wrong.** Supplier bills would normally use "GST on
+  Expenses" so GST credits get claimed. However, **the Supplier Invoices list in WS is
+  empty**, so bills aren't entered in WS and this setting probably never fires. Bills are
+  likely entered directly in Xero or through another tool. Still worth mentioning to the
+  accountant. It isn't tax advice, just a setting that looks off.
+- Supplier invoices are out of scope for v1, since the shop doesn't use them in WS.
+
+### Questions for the accountant (5 minutes)
+
+1. All sales go to one account (200). Do you want labour and parts split in the new system?
+2. Payments are pushed from WS to the bank account and matched in reconciliation.
+   Keep it that way?
+3. Supplier bills: where are they entered? (Not in WS.) Is the "GST Free Income"
+   purchases setting in WS intentional?
+4. Are you OK with a new system pushing invoices and payments from a cutover date?
+
+### Not verified
+
+- Whether **finalised** invoices carry `xero_id`. The open-invoices list (50 checked) has
+  none, which is expected because sync happens on finalise. Check this in the export or
+  in Xero.
 
 ---
 
@@ -191,6 +240,10 @@ line amount, line cost, comment.
 - **178 open jobs.** A healthy workshop has maybe 10–30 genuinely open at a time. Most
   are likely stale quotes or jobs never finalised. Decide what happens to them before
   cutover: finalise, void, or migrate as closed history.
+- **Job statuses look unused.** Of the 50 most recent open invoices, 47 are still
+  "Booked In", with the oldest from January 2026. The shop likely invoices without ever
+  moving a job through the statuses. If that's confirmed, the new system can start with
+  2–3 statuses instead of 9. Ask how jobs are tracked on the floor.
 - **Currently open:** 2 open bookings and 2 unassigned bookings. 25 service reminders
   are due this month.
 

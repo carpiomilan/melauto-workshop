@@ -105,6 +105,8 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Use self-serve exports first, the vendor ticket for gaps, and the vendor's JSON API (not screen scraping) as a last resort | Exports cover the core. The API is far more reliable than DOM scraping. |
 | 2026-11-07 | Skip marine, trailer, multi-engine and vehicle-sales fields | Not this business. About 80 vehicle fields we don't need. |
 | 2026-11-07 | Migrate `xero_id` and sync status for invoices and customers | Needed to enforce "never re-push" and to match existing Xero contacts |
+| 2026-11-07 | Xero v1 scope revised: invoices, contacts **and customer payments** (supersedes the earlier "invoices and contacts only" row) | WS pushes payments to bank account 11100 today, and reconciliation depends on it |
+| 2026-11-07 | Supplier invoices are out of v1 | The WS Supplier Invoices list is empty. Bills aren't entered in WS. |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 
@@ -130,8 +132,10 @@ that in §6 so the next Claude session reviews the diff.
    they're missing. See `docs/ws-analysis.md` §2.
 1b. User: decide what to do with the 178 open jobs (finalise, void, or migrate as closed).
 2. User: find the contract end date. It sets the real deadline.
-3. User: ask the accountant which Xero account codes and GST types to use, and how
-   they reconcile.
+3. User: run through the 4 accountant questions in `docs/ws-analysis.md` §5
+   (5 minutes). The current mapping is already documented there.
+3b. User: ask the floor how jobs are tracked. Statuses look unused (47 of 50 open
+   jobs are still "Booked In").
 4. Answer the open questions in `PLAN.md` §6.
 5. Then: put the export in `exports/` (gitignored), profile it with scripts, and
    design the schema.
@@ -144,6 +148,9 @@ that in §6 so the next Claude session reviews the diff.
 - 2026-11-07 — Read-only analysis of the live account, written up in
   `docs/ws-analysis.md`: self-serve exports, the data model, the vendor import schema,
   Xero linkage, and 178 open jobs flagged.
+- 2026-11-07 — Read the WS → Xero mapping: all sales to 200, freight to 209, payments
+  to 11100, and a purchases tax type that looks wrong (but unused). Accountant questions
+  drafted in `docs/ws-analysis.md` §5.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -164,3 +171,6 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   app via the root URL, since deep links fail on a cold load. Job = invoice with a
   status. The job card editor wasn't opened. Line-item structure comes from the import
   schema.
+- 2026-11-07 · Claude Code / Opus 5.5 · Read the WS Xero settings, read-only. · Not
+  verified: whether finalised invoices carry `xero_id` (the open-invoices endpoint has
+  none, as expected). Check in the export.

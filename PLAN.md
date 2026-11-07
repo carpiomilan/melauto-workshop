@@ -171,9 +171,11 @@ operation as a requirement. Neither applies.
 Difficulty: moderate. A basic invoice push takes a day or two. Making it reliable takes
 about a week. Most of the work is edge cases, not the API itself.
 
-**Scope for v1: push invoices and contacts only.** Leave payment reconciliation to the
-Xero bank feed, which is probably how the accountant works today. Confirm with them
-before building any more than that.
+**Scope for v1: push invoices, contacts and customer payments.** (Revised 2026-11-07.)
+WS currently pushes payments to Xero against the bank account (11100), and they're
+matched in reconciliation, so the new system has to keep doing that. All sales lines
+map to 200 – Sales and freight to 209, so the mapping is simple. Current mapping and
+questions for the accountant are in `docs/ws-analysis.md` §5.
 
 **Auth: probably a Custom Connection.** This is a single business connecting to its own
 Xero org, so it doesn't need a public OAuth app. Xero's Custom Connections are
