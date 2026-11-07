@@ -159,6 +159,8 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Vercel functions pinned to `syd1` (`vercel.json`) | DB is in Sydney; default `iad1` put every auth/DB call across the Pacific (failed sign-in 1.2 s → 0.26 s warm) |
 | 2026-11-07 | Form submit buttons use `app/submit-button.tsx` (disabled + pending text) | Without feedback, repeat clicks cancelled the sign-in redirect, so it looked broken |
 
+| 2026-11-07 | Backups go to Cloudflare R2, bucket `melautocare-db-backups` (Oceania), 30-day lock + 90-day delete, Account API token | Free at this size, keys don't expire, Oceania location. Hands-off for handover to Melandro. |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -179,7 +181,9 @@ that in §6 so the next Claude session reviews the diff.
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
-- **B1c storage: recommended Cloudflare R2, awaiting the user's sign-up** (under the
+- **B1c storage: Cloudflare R2 (decided). Waiting on the user** to follow
+  `docs/backups-r2-setup.md` (bucket `melautocare-db-backups`, Oceania, 30-day lock,
+  90-day delete, account token scoped to the bucket). Comparison notes (under the
   business email). Checked 2026-11-07 on the providers' own pages: R2 free tier 10
   GB-month, then US$0.015/GB-month, free egress, "Oceania" location hint (a hint, not a
   guarantee), bucket locks + lifecycle deletion. Backblaze B2 has the same features
