@@ -133,6 +133,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Xero v1 scope revised: invoices, contacts **and customer payments** (supersedes the earlier "invoices and contacts only" row) | WS pushes payments to bank account 11100 today, and reconciliation depends on it |
 | 2026-11-07 | Supplier invoices are out of v1 | The WS Supplier Invoices list is empty. Bills aren't entered in WS. |
 | 2026-11-07 | Build may start before the export and accountant answers: scaffold → draft schema → diary/job card prototype → search/GST → Xero on Demo Company (supersedes "don't design the schema until the export arrives") | The vendor import schema is about 90% of the real shape. Early diary feedback is the biggest risk reducer. Go-live stays gated on real data. |
+| 2026-11-07 | Deploy to a new Vercel team for the business, not the personal `cupenhagen` account | Hobby is for non-commercial use, and the business should own its hosting, same as the separate Supabase org |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 
@@ -150,9 +151,9 @@ that in §6 so the next Claude session reviews the diff.
 
 ### Now
 - B1a pre-checks done, no code written yet. Blocked on: (1) `supabase-workshop` MCP
-  needs OAuth before project scope can be confirmed; (2) which Vercel account/team
-  to deploy to (CLI is logged in as `cupenhagen`). Node 26, Vercel CLI 64.7 and
-  Supabase CLI 2.75 are installed.
+  needs OAuth before project scope can be confirmed; (2) user is creating a new
+  Vercel team for the business (decided, §4). Agent needs the team slug. Node 26,
+  Vercel CLI 64.7 and Supabase CLI 2.75 are installed.
 
 ### Next — build track (agents, in order, fake data only)
 - **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, Vercel
