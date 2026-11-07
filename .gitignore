@@ -15,3 +15,9 @@ node_modules/
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Next.js build output
+/out/
+*.tsbuildinfo
+next-env.d.ts
+*.pem

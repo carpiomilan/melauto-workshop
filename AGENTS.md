@@ -159,16 +159,27 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- B1a pre-checks done, no code written yet. Blocked on: (1) `supabase-workshop` MCP
-  needs OAuth before project scope can be confirmed; (2) Vercel CLI is logged in as
-  personal `cupenhagen`. The user must `vercel login` as the business account. Check
-  `vercel whoami` before any deploy. Node 26, Vercel CLI 64.7 and Supabase CLI 2.75
-  are installed.
+- **B1a part-done.** Done: Next.js 16.4.5 (App Router, TS, Tailwind 4, ESLint, npm)
+  at the repo root, placeholder home page, `@supabase/supabase-js` + `@supabase/ssr`
+  installed. `npm run build` and `npm run lint` pass. **Left for B1a, in order:**
+  1. Confirm the `supabase-workshop` MCP sees only `dyygxhytilbtwrzgnlep`, read-only
+     (user authorised it mid-session, so a fresh session is needed for the tools to load).
+  2. `supabase init` (local `supabase/` folder for migrations). No `supabase link` yet.
+  3. `lib/supabase/client.ts` and `server.ts` using `@supabase/ssr`. Read
+     `node_modules/next/dist/docs/` first (Next 16 APIs differ). No session-refresh
+     proxy yet, that's B1b.
+  4. `.env.example` with `NEXT_PUBLIC_SUPABASE_URL=https://dyygxhytilbtwrzgnlep.supabase.co`
+     and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`. The user pastes the key into
+     `.env.local` and the Vercel project env.
+  5. Deploy: `vercel whoami` must print `milan-3859` (the business account, never
+     `cupenhagen`). Then `vercel link` + deploy.
+- `npm install` reported 8 moderate audit findings from the scaffold. Not fixed (no
+  `--force`). Review at B1b.
 
 ### Next — build track (agents, in order, fake data only)
 - **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, folder
-  structure, running locally. **The Vercel deploy part is blocked** until the business
-  Vercel account exists (see §3). Never deploy to the personal account.
+  structure, running locally. Business Vercel account exists and the CLI is logged in
+  as `milan-3859`. Never deploy to the personal account. Progress is in §5 Now.
 - **B1b. Auth, roles and RLS** `[Opus / high]`: login, staff roles, and RLS policies on
   every table.
 - **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
@@ -218,6 +229,7 @@ that in §6 so the next Claude session reviews the diff.
   to 11100, and a purchases tax type that looks wrong (but unused). Accountant questions
   drafted in `docs/ws-analysis.md` §5.
 - 2026-11-07 — Agreed the build order (B1–B5) and recorded it in §5.
+- 2026-11-07 — B1a scaffold: Next.js 16 app at the repo root, builds clean.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -248,3 +260,7 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   tools loaded (it lives in `~/.mcp.json`, disabled here). `supabase-workshop` not yet
   authorised. · Supabase CLI login is account-wide: always pass the project ref /
   `supabase link`, never run `supabase projects list` here.
+- 2026-11-07 · Claude Code / Opus 5.5 · B1a scaffold, generated in scratch and copied
+  in without the generator's README/AGENTS.md. Vercel CLI switched to `milan-3859`. ·
+  `next dev` upserts a managed `nextjs-agent-rules` block into this file. That's
+  expected: commit it, don't strip it. Session ended so the Supabase MCP tools can load.
