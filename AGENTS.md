@@ -196,11 +196,12 @@ that in §6 so the next Claude session reviews the diff.
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
-- **B1c built and tested locally; waiting on the user** for `docs/backups.md` setup:
-  (1) done: age public key is in `.github/workflows/backup.yml`; (2) three Actions secrets via the browser as
-  `carpiomilan`; (3) `carpiomilan` edits the cron line (failure emails go to the last
-  editor); (4) manual run; (5) real restore test with `scripts/restore-test.sh`. The
-  user pushes (agent `git push` is blocked by the permission classifier).
+- **B1c: backups live, one step left.** First live run 2026-11-07 succeeded (all checks,
+  `db/2026/11/backup-20261107T125349Z.tar.gz.age`). Secrets set, cron last edited by
+  `carpiomilan` (failure emails go to the business). **Left:** the real restore test:
+  user downloads the newest backup from R2 and runs `scripts/restore-test.sh <file>
+  ~/Desktop/melautocare-backup-key.txt`, then deletes the key file. Then B1c is done and
+  next is **B2 (draft schema)**.
 - **B1c storage: Cloudflare R2, set up by the user 2026-11-07.** Endpoint
   `https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com` (not secret).
   Access key + secret live in the business password manager only. Setup per
