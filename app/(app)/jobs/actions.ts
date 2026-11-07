@@ -36,8 +36,9 @@ export async function updateJob(id: string, formData: FormData) {
   revalidatePath("/jobs");
 }
 
-// ponytail: placeholder GST maths for the prototype (10% per unit unless the product is
-// GST-free, rounded per unit in whole cents). B4b owns the real rules and finalising.
+// ponytail: placeholder GST maths for the prototype, matching how the shop prices (GST
+// included): line GST = 1/11 of the line total, in whole cents, unless the product is
+// GST-free. Ex-GST invoices add 10%. B4b owns the real rules and finalising.
 export async function addLine(invoiceId: string, formData: FormData) {
   if (!UUID.test(invoiceId)) throw new Error("Bad job");
   const productId = String(formData.get("product_id") ?? "");
@@ -47,6 +48,12 @@ export async function addLine(invoiceId: string, formData: FormData) {
   const lineType = LINE_TYPES.find((t) => t === formData.get("line_type")) ?? "part";
 
   const supabase = await staffClient();
+  const { data: invoice, error: invoiceError } = await supabase
+    .from("invoices")
+    .select("price_includes_tax")
+    .eq("id", invoiceId)
+    .single();
+  if (invoiceError) throw invoiceError;
   let product: { item_code: string; description: string | null; product_type: string; retail_price: number | null; gst_free: boolean } | null = null;
   if (productId) {
     const { data, error } = await supabase
@@ -65,8 +72,13 @@ export async function addLine(invoiceId: string, formData: FormData) {
   if (!description) throw new Error("Enter a description");
 
   const unitCents = Math.round(unitPrice * 100);
-  const gstCents = product?.gst_free ? 0 : Math.round(unitCents / 10);
-  const lineCents = Math.round(qty * unitCents);
+  const priceCents = Math.round(qty * unitCents); // qty x the price as entered
+  const gstFree = product?.gst_free ?? false;
+  // Stored line: amount the customer pays (inc GST), ex-GST subtotal and GST.
+  const [subtotalCents, gstCents] = invoice.price_includes_tax
+    ? [priceCents - (gstFree ? 0 : Math.round(priceCents / 11)), gstFree ? 0 : Math.round(priceCents / 11)]
+    : [priceCents, gstFree ? 0 : Math.round(priceCents / 10)];
+  const amountCents = subtotalCents + gstCents;
 
   const { data: last } = await supabase
     .from("invoice_lines")
@@ -85,8 +97,10 @@ export async function addLine(invoiceId: string, formData: FormData) {
     description,
     quantity: qty,
     unit_price: unitCents / 100,
-    unit_gst: gstCents / 100,
-    line_amount: lineCents / 100,
+    unit_gst: null,
+    line_subtotal: subtotalCents / 100,
+    line_gst: gstCents / 100,
+    line_amount: amountCents / 100,
   });
   if (error) throw error;
   revalidatePath(`/jobs/${invoiceId}`);

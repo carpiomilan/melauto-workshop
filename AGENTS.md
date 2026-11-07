@@ -194,6 +194,10 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Diary drag uses native HTML drag and drop + `useOptimistic` | No dependency. Works with a mouse; tablets need pointer-event dragging later. |
 | 2026-11-08 | Any active staff can remove lines from an open job card (migration `…145623`) | Routine correction; finalised invoices stay locked by trigger |
 
+| 2026-11-08 | Import = generated SQL in one transaction with built-in count/money checks; customers+vehicles from the WS API pull, invoices+lines from CSV; never guess a link | Repeatable, all-or-nothing, auditable; ambiguous links go to a review file |
+| 2026-11-08 | Lines store `line_subtotal` (ex GST), `line_gst`, `line_amount` (as charged) verbatim; new job cards are GST-inclusive | Matches how the shop prices; avoids deriving GST |
+| 2026-11-08 | Duplicate vehicles merged on VIN (newest record wins, older regos to history); invoices keep their own historical customer | VIN is the key; ownership changes stay truthful |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -234,9 +238,19 @@ that in §6 so the next Claude session reviews the diff.
   (`exports/ws-ids-2026-11-08.json`): exact vehicle→customer links; invoices link 99.4%
   to customers and ~95% of vehicle-bearing invoices to vehicles, with a short manual
   review list after merging duplicate vehicles. Details in `docs/export-profile.md`.
-  **Next:** revise the DRAFT schema (GST-inclusive lines, discount, next_service_km,
-  WS ids), write the importer, import into the **local** stack and reconcile totals to
-  the cent. Live import waits for PITR and paid hosting tiers.
+- **Real-data import built and verified locally (2026-11-08).** `scripts/import-ws.py
+  exports/` → `exports/import.sql` (one self-checking transaction; refuses a non-empty
+  schema; counts + money must match to the cent or it rolls back) and
+  `exports/import-review.csv` (72 invoices left unlinked: 43 ambiguous rego, 25 ambiguous
+  customer name, 4 both). Local result: 2,438 customers, 2,396 vehicles (145 duplicate-VIN
+  rows merged, 26 old regos to history), 751 products, 5,332 invoices (5,102 finalised),
+  22,311 lines; totals $2,454,140.81 + $245,062.42 = $2,697,965.06, exact. Finalised lock
+  verified on real rows. Local DB was then reset to the fake seed for UI work.
+  **Run locally:** `supabase db reset --no-seed`, then
+  `docker exec -i supabase_db_workshop_software psql -U postgres -d postgres -v ON_ERROR_STOP=1 < exports/import.sql`.
+  **Before a live import:** push migrations `…145623` and `…153104`; PITR on; paid
+  hosting tiers; decide how the 72 review invoices get linked (an overrides file for the
+  importer is the simplest).
 - **Recommended, user to do:** turn on leaked password protection (Supabase advisor
   warning; may need a paid plan, unverified).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
@@ -324,6 +338,8 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — Real-data import (local): schema revision `…153104`, importer, reconciled
+  to the cent; job card switched to GST-inclusive pricing.
 - 2026-11-08 — B3 prototype (local): WS-like theme, app shell, diary, bookings, job card,
   jobs list. Verified in the browser on the local stack and with a clean production build.
 - 2026-11-08 — B2 live: migration pushed and verified on the remote project.
@@ -433,3 +449,9 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   the browser with allow-listed fields (WS customer records include third-party
   passwords, e.g. `vv_garage_password`; never pull whole records). Restored the user's
   Transaction Centre filter afterwards. · Only counts entered the chat.
+- 2026-11-08 · Claude Code / Opus 5.5 · Built and ran the real-data import locally. The
+  built-in checks caught a bug on the first run (CSV dates are ISO, not DD/MM/YYYY, so
+  nothing finalised) and rolled back cleanly. · The importer prints counts only;
+  `exports/import.sql` and `import-review.csv` contain customer data and stay in
+  `exports/`. pgTAP still runs against the fake seed, so reset with the seed before
+  `supabase test db`.

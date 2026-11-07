@@ -98,7 +98,7 @@ export async function openJobCard(bookingId: string) {
         vehicle_id: b.vehicle_id,
         description: b.title,
         odometer: b.vehicles?.odometer ?? null,
-        price_includes_tax: false,
+        price_includes_tax: true, // the shop prices GST-inclusive (5,326 of 5,332 WS invoices)
       })
       .select("id")
       .single();

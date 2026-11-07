@@ -48,10 +48,14 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const c = job.customers;
   const v = job.vehicles;
 
-  // Finalised: show the stored totals. Open: an estimate from the lines (B4b does the real maths).
-  const subtotal = locked ? Number(job.subtotal) : lines.reduce((s, l) => s + Number(l.line_amount), 0);
-  const gst = locked ? Number(job.gst) : lines.reduce((s, l) => s + Math.round(Number(l.quantity) * Number(l.unit_gst) * 100) / 100, 0);
-  const total = locked ? Number(job.total) : subtotal + gst;
+  // Finalised: show the stored totals. Open: an estimate from the stored line subtotal/GST
+  // (B4b does the real maths). Sums in cents to avoid float drift.
+  const cents = (n: number | string | null) => Math.round(Number(n ?? 0) * 100);
+  const sumCents = (pick: (l: (typeof lines)[number]) => number | string | null) => lines.reduce((s, l) => s + cents(pick(l)), 0) / 100;
+  const subtotal = locked ? Number(job.subtotal) : sumCents((l) => l.line_subtotal ?? l.line_amount);
+  const gst = locked ? Number(job.gst) : sumCents((l) => l.line_gst);
+  const total = locked ? Number(job.total) : sumCents((l) => l.line_amount);
+  const inc = job.price_includes_tax ? "inc GST" : "ex GST";
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
@@ -108,7 +112,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                   <th className="px-3 py-2">Item</th>
                   <th className="px-3 py-2">Description</th>
                   <th className="px-3 py-2 text-right">Qty</th>
-                  <th className="px-3 py-2 text-right">Unit (ex GST)</th>
+                  <th className="px-3 py-2 text-right">Unit ({inc})</th>
                   <th className="px-3 py-2 text-right">Amount</th>
                   {!locked && <th className="px-3 py-2" />}
                 </tr>
@@ -170,7 +174,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
                 <input name="quantity" required defaultValue="1" inputMode="decimal" className={field} />
               </label>
               <label className="flex flex-col gap-1 text-sm">
-                Unit ex GST
+                Unit {inc}
                 <input name="unit_price" inputMode="decimal" placeholder="Product price" className={field} />
               </label>
               <SubmitButton pendingText="Adding…" className="rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Add</SubmitButton>

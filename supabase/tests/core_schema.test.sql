@@ -79,8 +79,8 @@ select throws_ok($$ update public.invoices set voided = false where invoice_numb
 select lives_ok($$ insert into public.invoice_lines (invoice_id, line_no, line_type, description, quantity, unit_price, unit_gst, line_amount)
                    values ('d0000000-0000-4000-8000-000000000004', 1, 'labour', 'Diagnose brakes', 1, 140, 14, 140) $$,
   'open job card is still editable');
-select throws_ok($$ insert into public.invoices (doc_type, customer_id) values ('credit_note', 'c0000000-0000-4000-8000-000000000001') $$,
-  '23514', null, 'a credit note must point at the invoice it credits');
+select throws_ok($$ update public.invoices set discount_total = 10 where invoice_number = 'TEST-1001' $$,
+  'P0001', null, 'finalised discount cannot change');
 
 -- ---- Rego history ------------------------------------------------------------
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a3');  -- mechanic changes a plate

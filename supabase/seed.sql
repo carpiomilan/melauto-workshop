@@ -32,35 +32,36 @@ values
 update public.vehicles set rego = 'PLUMB1' where id = 'a0000000-0000-4000-8000-000000000007';
 
 insert into public.products (id, item_code, description, product_type, retail_price, cost, default_labour_qty, gst_free)
-values
-  ('b0000000-0000-4000-8000-000000000001', 'LAB', 'Labour', 'labour', 140.00, 0, 1.00, false),
-  ('b0000000-0000-4000-8000-000000000002', 'LOGBOOK', 'Logbook service labour', 'labour', 140.00, 0, 1.50, false),
-  ('b0000000-0000-4000-8000-000000000003', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 'consumable', 14.00, 6.5000, null, false),
-  ('b0000000-0000-4000-8000-000000000004', 'OF-TEST1', 'Oil filter', 'part', 22.00, 9.2500, null, false),
-  ('b0000000-0000-4000-8000-000000000005', 'AF-TEST1', 'Air filter', 'part', 38.00, 16.0000, null, false),
-  ('b0000000-0000-4000-8000-000000000006', 'BP-FRONT', 'Front brake pads (set)', 'part', 95.00, 41.0000, null, false),
-  ('b0000000-0000-4000-8000-000000000007', 'TYRE-265', 'Tyre 265/65R17', 'tyre', 245.00, 160.0000, null, false),
-  ('b0000000-0000-4000-8000-000000000008', 'SUBLET-AC', 'Air-con regas (sublet)', 'sublet', 180.00, 120.0000, null, false);
+values  -- retail prices include GST, like the shop's
+  ('b0000000-0000-4000-8000-000000000001', 'LAB', 'Labour', 'labour', 154.00, 0, 1.00, false),
+  ('b0000000-0000-4000-8000-000000000002', 'LOGBOOK', 'Logbook service labour', 'labour', 154.00, 0, 1.50, false),
+  ('b0000000-0000-4000-8000-000000000003', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 'consumable', 15.40, 6.5000, null, false),
+  ('b0000000-0000-4000-8000-000000000004', 'OF-TEST1', 'Oil filter', 'part', 24.20, 9.2500, null, false),
+  ('b0000000-0000-4000-8000-000000000005', 'AF-TEST1', 'Air filter', 'part', 41.80, 16.0000, null, false),
+  ('b0000000-0000-4000-8000-000000000006', 'BP-FRONT', 'Front brake pads (set)', 'part', 104.50, 41.0000, null, false),
+  ('b0000000-0000-4000-8000-000000000007', 'TYRE-265', 'Tyre 265/65R17', 'tyre', 269.50, 160.0000, null, false),
+  ('b0000000-0000-4000-8000-000000000008', 'SUBLET-AC', 'Air-con regas (sublet)', 'sublet', 198.00, 120.0000, null, false);
 
--- Invoices: ex-GST unit prices, 10% GST per line, totals stored (not derived later).
+-- Invoices: GST-inclusive prices (as the shop prices); each line stores its ex-GST
+-- subtotal and GST; invoice totals are stored, never derived later.
 -- Finalised ones: header first, then lines, then finalise (the guard requires that order).
 insert into public.invoices (id, doc_type, invoice_number, job_card_number, customer_id, vehicle_id, job_status,
                              post_date, odometer, description, price_includes_tax, subtotal, gst, total, balance_due)
 values
-  ('d0000000-0000-4000-8000-000000000001', 'invoice', 'TEST-1001', 'JC-1001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 170, 79800, 'Logbook service', false, 302.00, 30.20, 332.20, 0),
-  ('d0000000-0000-4000-8000-000000000002', 'invoice', 'TEST-1002', 'JC-1002', 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 95, 158100, 'Service + front pads', false, 515.00, 51.50, 566.50, 566.50),
-  ('d0000000-0000-4000-8000-000000000003', 'invoice', 'TEST-1003', 'JC-1003', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 60, 48900, 'Air-con regas', false, 180.00, 18.00, 198.00, 0);
+  ('d0000000-0000-4000-8000-000000000001', 'invoice', 'TEST-1001', 'JC-1001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 170, 79800, 'Logbook service', true, 302.00, 30.20, 332.20, 0),
+  ('d0000000-0000-4000-8000-000000000002', 'invoice', 'TEST-1002', 'JC-1002', 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 95, 158100, 'Service + front pads', true, 515.00, 51.50, 566.50, 566.50),
+  ('d0000000-0000-4000-8000-000000000003', 'invoice', 'TEST-1003', 'JC-1003', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 60, 48900, 'Air-con regas', true, 180.00, 18.00, 198.00, 0);
 
-insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, unit_gst, line_amount)
+insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, line_subtotal, line_gst, line_amount)
 values
-  ('d0000000-0000-4000-8000-000000000001', 1, 'b0000000-0000-4000-8000-000000000002', 'labour', 'LOGBOOK', 'Logbook service labour', 1.50, 140.00, 14.00, 210.00),
-  ('d0000000-0000-4000-8000-000000000001', 2, 'b0000000-0000-4000-8000-000000000003', 'consumable', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 5.00, 14.00, 1.40, 70.00),
-  ('d0000000-0000-4000-8000-000000000001', 3, 'b0000000-0000-4000-8000-000000000004', 'part', 'OF-TEST1', 'Oil filter', 1.00, 22.00, 2.20, 22.00),
-  ('d0000000-0000-4000-8000-000000000002', 1, 'b0000000-0000-4000-8000-000000000002', 'labour', 'LOGBOOK', 'Logbook service labour', 1.50, 140.00, 14.00, 210.00),
-  ('d0000000-0000-4000-8000-000000000002', 2, 'b0000000-0000-4000-8000-000000000001', 'labour', 'LAB', 'Fit front brake pads', 1.00, 140.00, 14.00, 140.00),
-  ('d0000000-0000-4000-8000-000000000002', 3, 'b0000000-0000-4000-8000-000000000006', 'part', 'BP-FRONT', 'Front brake pads (set)', 1.00, 95.00, 9.50, 95.00),
-  ('d0000000-0000-4000-8000-000000000002', 4, 'b0000000-0000-4000-8000-000000000003', 'consumable', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 5.00, 14.00, 1.40, 70.00),
-  ('d0000000-0000-4000-8000-000000000003', 1, 'b0000000-0000-4000-8000-000000000008', 'sublet', 'SUBLET-AC', 'Air-con regas (sublet)', 1.00, 180.00, 18.00, 180.00);
+  ('d0000000-0000-4000-8000-000000000001', 1, 'b0000000-0000-4000-8000-000000000002', 'labour', 'LOGBOOK', 'Logbook service labour', 1.50, 154.00, 210.00, 21.00, 231.00),
+  ('d0000000-0000-4000-8000-000000000001', 2, 'b0000000-0000-4000-8000-000000000003', 'consumable', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 5.00, 15.40, 70.00, 7.00, 77.00),
+  ('d0000000-0000-4000-8000-000000000001', 3, 'b0000000-0000-4000-8000-000000000004', 'part', 'OF-TEST1', 'Oil filter', 1.00, 24.20, 22.00, 2.20, 24.20),
+  ('d0000000-0000-4000-8000-000000000002', 1, 'b0000000-0000-4000-8000-000000000002', 'labour', 'LOGBOOK', 'Logbook service labour', 1.50, 154.00, 210.00, 21.00, 231.00),
+  ('d0000000-0000-4000-8000-000000000002', 2, 'b0000000-0000-4000-8000-000000000001', 'labour', 'LAB', 'Fit front brake pads', 1.00, 154.00, 140.00, 14.00, 154.00),
+  ('d0000000-0000-4000-8000-000000000002', 3, 'b0000000-0000-4000-8000-000000000006', 'part', 'BP-FRONT', 'Front brake pads (set)', 1.00, 104.50, 95.00, 9.50, 104.50),
+  ('d0000000-0000-4000-8000-000000000002', 4, 'b0000000-0000-4000-8000-000000000003', 'consumable', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 5.00, 15.40, 70.00, 7.00, 77.00),
+  ('d0000000-0000-4000-8000-000000000003', 1, 'b0000000-0000-4000-8000-000000000008', 'sublet', 'SUBLET-AC', 'Air-con regas (sublet)', 1.00, 198.00, 180.00, 18.00, 198.00);
 
 update public.invoices set finalised_at = (post_date + time '16:30') at time zone 'Australia/Melbourne'
 where id in ('d0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000003');
@@ -74,13 +75,13 @@ values
 -- Open job cards (not finalised, so still editable).
 insert into public.invoices (id, doc_type, job_card_number, customer_id, vehicle_id, job_status, odometer, description, price_includes_tax)
 values
-  ('d0000000-0000-4000-8000-000000000004', 'invoice', 'JC-1004', 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'booked', 210400, 'Service overdue; check brakes', false),
-  ('d0000000-0000-4000-8000-000000000005', 'quote', 'JC-1005', 'c0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000007', 'waiting_approval', 175000, 'Quote: 2 tyres', false);
+  ('d0000000-0000-4000-8000-000000000004', 'invoice', 'JC-1004', 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'booked', 210400, 'Service overdue; check brakes', true),
+  ('d0000000-0000-4000-8000-000000000005', 'quote', 'JC-1005', 'c0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000007', 'waiting_approval', 175000, 'Quote: 2 tyres', true);
 
-insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, unit_gst, line_amount)
+insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, line_subtotal, line_gst, line_amount)
 values
-  ('d0000000-0000-4000-8000-000000000005', 1, 'b0000000-0000-4000-8000-000000000007', 'tyre', 'TYRE-265', 'Tyre 265/65R17', 2.00, 245.00, 24.50, 490.00),
-  ('d0000000-0000-4000-8000-000000000005', 2, 'b0000000-0000-4000-8000-000000000001', 'labour', 'LAB', 'Fit and balance', 0.50, 140.00, 14.00, 70.00);
+  ('d0000000-0000-4000-8000-000000000005', 1, 'b0000000-0000-4000-8000-000000000007', 'tyre', 'TYRE-265', 'Tyre 265/65R17', 2.00, 269.50, 490.00, 49.00, 539.00),
+  ('d0000000-0000-4000-8000-000000000005', 2, 'b0000000-0000-4000-8000-000000000001', 'labour', 'LAB', 'Fit and balance', 0.50, 154.00, 70.00, 7.00, 77.00);
 
 -- This week's diary (Melbourne time), all unassigned until mechanics have staff rows.
 insert into public.bookings (starts_at, ends_at, customer_id, vehicle_id, invoice_id, title, notes)

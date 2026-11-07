@@ -257,11 +257,14 @@ export type Database = {
           job_card_comment: string | null
           line_amount: number
           line_cost: number | null
+          line_gst: number | null
           line_no: number
+          line_subtotal: number | null
           line_type: string | null
           product_id: string | null
           quantity: number
-          unit_gst: number
+          unit_cost: number | null
+          unit_gst: number | null
           unit_price: number
           updated_at: string
         }
@@ -277,11 +280,14 @@ export type Database = {
           job_card_comment?: string | null
           line_amount?: number
           line_cost?: number | null
+          line_gst?: number | null
           line_no: number
+          line_subtotal?: number | null
           line_type?: string | null
           product_id?: string | null
           quantity?: number
-          unit_gst?: number
+          unit_cost?: number | null
+          unit_gst?: number | null
           unit_price?: number
           updated_at?: string
         }
@@ -297,11 +303,14 @@ export type Database = {
           job_card_comment?: string | null
           line_amount?: number
           line_cost?: number | null
+          line_gst?: number | null
           line_no?: number
+          line_subtotal?: number | null
           line_type?: string | null
           product_id?: string | null
           quantity?: number
-          unit_gst?: number
+          unit_cost?: number | null
+          unit_gst?: number | null
           unit_price?: number
           updated_at?: string
         }
@@ -331,6 +340,7 @@ export type Database = {
           customer_id: string | null
           customer_order_number: string | null
           description: string | null
+          discount_total: number
           doc_type: string
           finalised_at: string | null
           follow_up_comment: string | null
@@ -365,6 +375,7 @@ export type Database = {
           customer_id?: string | null
           customer_order_number?: string | null
           description?: string | null
+          discount_total?: number
           doc_type?: string
           finalised_at?: string | null
           follow_up_comment?: string | null
@@ -399,6 +410,7 @@ export type Database = {
           customer_id?: string | null
           customer_order_number?: string | null
           description?: string | null
+          discount_total?: number
           doc_type?: string
           finalised_at?: string | null
           follow_up_comment?: string | null
@@ -661,6 +673,7 @@ export type Database = {
           model: string | null
           model_code: string | null
           next_service: string | null
+          next_service_km: number | null
           notes: string | null
           odometer: number | null
           radio_pin: string | null
@@ -698,6 +711,7 @@ export type Database = {
           model?: string | null
           model_code?: string | null
           next_service?: string | null
+          next_service_km?: number | null
           notes?: string | null
           odometer?: number | null
           radio_pin?: string | null
@@ -735,6 +749,7 @@ export type Database = {
           model?: string | null
           model_code?: string | null
           next_service?: string | null
+          next_service_km?: number | null
           notes?: string | null
           odometer?: number | null
           radio_pin?: string | null
