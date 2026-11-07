@@ -225,6 +225,11 @@ that in §6 so the next Claude session reviews the diff.
   until then). **Open decision:** fake demo data on the live project so staff can try it.
   Live has no mechanics yet: the diary shows only "Unassigned" until mechanic staff rows
   exist. Then get floor feedback before polishing (PLAN §3).
+- **Real-data import is next, before the B3 deploy.** Export profile findings that change
+  the build: exports have **no IDs** (vehicles→customers by name, invoices→vehicles by
+  rego; ~5% ambiguous), **prices include GST** (B2 line columns and the B3 "ex GST" labels
+  are wrong for this shop), 124 duplicate VINs to merge, and a missing `discount_total`
+  column. Open decision for the user: how to resolve the missing IDs.
 - **Recommended, user to do:** turn on leaked password protection (Supabase advisor
   warning; may need a paid plan, unverified).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
@@ -279,9 +284,10 @@ that in §6 so the next Claude session reviews the diff.
 1. **Exports requested 2026-11-08** (by the agent, approved): Customers, Vehicles,
    Suppliers, Products, History and History Items (01/01/2000–08/11/2026), all **emailed**
    to `milan@melautocare.com.au` (up to an hour). User saves the attachments into
-   `exports/` (gitignored), then deletes the emails. The agent profiles them with counts
-   only (no customer details in chat). **QuickBooks Export not run**: it likely marks
-   records as exported in WS; needs the user's go-ahead. See `docs/ws-analysis.md` §2.
+   `exports/` (gitignored), then deletes the emails. **Done: 6 CSVs in `exports/`,
+   profiled 2026-11-08 → `docs/export-profile.md`** (aggregates only, via
+   `scripts/profile-exports.py`). **QuickBooks Export not run**: it likely marks records
+   as exported in WS, and payments already live in Xero; probably unnecessary.
 2. Find the contract end date. It sets the real deadline.
 3. Run through the 4 accountant questions in `docs/ws-analysis.md` §5 (5 minutes).
 4. Ask the floor how jobs are tracked. Statuses look unused (47 of 50 open jobs are
@@ -410,3 +416,7 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   Chrome (approved: emailed to milan@melautocare.com.au). · WS exports are emailed, not
   downloaded. The History date fields only accept typed dates confirmed with Tab (Escape
   clears them; the picker has no year view). QuickBooks export deliberately not run.
+- 2026-11-08 · Claude Code / Opus 5.5 · Profiled the 6 WS exports with aggregates only
+  (`scripts/profile-exports.py`, never prints values; numeric min/max only for
+  money/quantity columns, because digits-only phones look numeric). Findings in
+  `docs/export-profile.md`. · Never `head`/`cat` the export files into chat.
