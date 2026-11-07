@@ -186,6 +186,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Jobs and invoices share one `invoices` table (job card = unfinalised invoice; `doc_type` quote/invoice/credit_note), as in WS | 1:1 import of WS history; one record per job lifecycle |
 | 2026-11-08 | Invariants enforced by DB triggers: finalised invoices + their lines frozen (void one-way, credit note instead), rego changes auto-logged to `vehicle_rego_history`, Xero-synced payments frozen | Can't be bypassed by app bugs or future agents |
 | 2026-11-08 | DRAFT access: active staff read/write business tables, admins delete, advisors+admins record payments. Mechanics need a staff row (an account) to appear in the diary | Simple until floor feedback says otherwise |
+| 2026-11-08 | Pull WS IDs from its JSON API (user's call, supersedes "API as last resort" for this gap): read-only, paced, allow-listed fields | CSV exports have no IDs; name/rego matching left ~5% ambiguous |
 | 2026-11-08 | Suppliers, stock control and bundles left out of B2 | Supplier invoices unused in WS; stock may be fiction (PLAN §4) |
 
 | 2026-11-08 | UI looks like Workshop Software for now (user's call), not Mel's brand | Staff familiarity; brand parked, not dropped |
@@ -229,7 +230,13 @@ that in §6 so the next Claude session reviews the diff.
   the build: exports have **no IDs** (vehicles→customers by name, invoices→vehicles by
   rego; ~5% ambiguous), **prices include GST** (B2 line columns and the B3 "ex GST" labels
   are wrong for this shop), 124 duplicate VINs to merge, and a missing `discount_total`
-  column. Open decision for the user: how to resolve the missing IDs.
+  column. **IDs resolved 2026-11-08** by a read-only pull from the WS JSON API
+  (`exports/ws-ids-2026-11-08.json`): exact vehicle→customer links; invoices link 99.4%
+  to customers and ~95% of vehicle-bearing invoices to vehicles, with a short manual
+  review list after merging duplicate vehicles. Details in `docs/export-profile.md`.
+  **Next:** revise the DRAFT schema (GST-inclusive lines, discount, next_service_km,
+  WS ids), write the importer, import into the **local** stack and reconcile totals to
+  the cent. Live import waits for PITR and paid hosting tiers.
 - **Recommended, user to do:** turn on leaked password protection (Supabase advisor
   warning; may need a paid plan, unverified).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
@@ -420,3 +427,9 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   (`scripts/profile-exports.py`, never prints values; numeric min/max only for
   money/quantity columns, because digits-only phones look numeric). Findings in
   `docs/export-profile.md`. · Never `head`/`cat` the export files into chat.
+- 2026-11-08 · Claude Code / Opus 5.5 · Pulled WS IDs via its JSON API (user approved;
+  ToS concern raised once). Customers + vehicles via `filters/*/…` feeds, open invoices via
+  `job_center/*/…/*/ALL/*/…`; finalised invoices aren't in any list feed. Saved through
+  the browser with allow-listed fields (WS customer records include third-party
+  passwords, e.g. `vv_garage_password`; never pull whole records). Restored the user's
+  Transaction Centre filter afterwards. · Only counts entered the chat.

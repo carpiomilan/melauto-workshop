@@ -67,3 +67,26 @@ $2,697,965.06.
 - Payment terms: `7DAYS`, `CASHONDEL`, `NONE`.
 - Data quality: transmission is "Not Applicable" for 96% of vehicles and fuel type is
   mostly blank (low value; import as-is). 2 vehicles have odometers over 1,000,000 km.
+
+## ID pull from the WS API (2026-11-08, user's decision)
+
+Read-only GETs from the logged-in session, paced, allow-listed fields only (no
+integration passwords or tokens), saved to `exports/ws-ids-2026-11-08.json`:
+
+| Feed | Records | Notes |
+|---|---|---|
+| `filters/*/customers/{off}/{lim}/display_name/asc/false` | 2,438 | Has `id`. CSV has 2,443 (5 not in the API list, probably archived). |
+| `filters/*/vehicles/{off}/{lim}/plate_number/asc/false` | 2,541 | Has `id` and **`customer_id` on every vehicle**. CSV has 2,544. |
+| `job_center/*/{off}/{lim}/*/ALL/*/invoice%252Epost_date/desc` | 230 | **Open only** (178 invoices, 43 quotes, 9 credits) with exact `customer_id` / `vehicle_id`. No Xero IDs on open invoices (expected: set on finalise). |
+
+Finalised invoices aren't in any list feed (per-vehicle history only, about 2,500
+requests, so not done). They link through the CSV instead, by rego plus customer name,
+against the exact API vehicle→customer links:
+
+- **Invoice → customer: 5,298 of 5,332 exact (99.4%)**, 34 ambiguous.
+- **Invoice → vehicle: 4,826 exact**, 352 genuinely no vehicle (counter sales), 154
+  ambiguous. Most are one customer with the same car entered twice: 60 of the 124
+  duplicate VINs belong to a single customer. Merging duplicate vehicles (VIN key)
+  resolves those; the rest go on a short manual review list.
+- Ownership changes (same VIN, different customers) become one vehicle; each invoice
+  keeps its own historical `customer_id`.
