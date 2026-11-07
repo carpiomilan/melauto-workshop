@@ -58,7 +58,9 @@ Behave like one consistent senior collaborator:
 garage/mechanic management SaaS. This is a **vendor exit for one business**, not a
 clone for resale. Moving the business's data and daily workflow onto a system it owns.
 
-**Phase:** planning. No code yet. Building starts once open questions are answered.
+**Phase:** build can start (approved 2026-11-07). The rule is: prototype on fake data
+now, go live only on verified real data. Go-live is gated on the export reconciling
+and the accountant's answers.
 
 **Stack (decided):** Supabase (Postgres, auth, storage) + Next.js on Vercel.
 Twilio or similar for SMS. Responsive web, no native app.
@@ -107,6 +109,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Migrate `xero_id` and sync status for invoices and customers | Needed to enforce "never re-push" and to match existing Xero contacts |
 | 2026-11-07 | Xero v1 scope revised: invoices, contacts **and customer payments** (supersedes the earlier "invoices and contacts only" row) | WS pushes payments to bank account 11100 today, and reconciliation depends on it |
 | 2026-11-07 | Supplier invoices are out of v1 | The WS Supplier Invoices list is empty. Bills aren't entered in WS. |
+| 2026-11-07 | Build may start before the export and accountant answers: scaffold → draft schema → diary/job card prototype → search/GST → Xero on Demo Company (supersedes "don't design the schema until the export arrives") | The vendor import schema is about 90% of the real shape. Early diary feedback is the biggest risk reducer. Go-live stays gated on real data. |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 
@@ -123,22 +126,42 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- Nothing in progress. Planning documents written, waiting on the user's answers.
+- Nothing in progress. Build order agreed (below). The first build session starts
+  with step B1.
 
-### Next
-1. User: run the self-serve exports into `exports/`. That's Actions → Export (all 5)
-   and Actions → QuickBooks Export (all types, full date range). Then ask the vendor
-   only for the gaps: bookings, inspections and photos, SMS history, and Xero IDs if
-   they're missing. See `docs/ws-analysis.md` §2.
-1b. User: decide what to do with the 178 open jobs (finalise, void, or migrate as closed).
-2. User: find the contract end date. It sets the real deadline.
-3. User: run through the 4 accountant questions in `docs/ws-analysis.md` §5
-   (5 minutes). The current mapping is already documented there.
-3b. User: ask the floor how jobs are tracked. Statuses look unused (47 of 50 open
-   jobs are still "Booked In").
-4. Answer the open questions in `PLAN.md` §6.
-5. Then: put the export in `exports/` (gitignored), profile it with scripts, and
-   design the schema.
+### Next — build track (agents, in order, fake data only)
+- **B1. Scaffold:** Next.js + Supabase, auth and roles, Vercel deploy. Backups (PITR
+  plus a scheduled `pg_dump`) and one tested restore. No dependencies.
+- **B2. Draft schema** from the vendor import schema (`docs/ws-analysis.md` appendix)
+  as migrations, marked DRAFT. Skip marine, trailer, multi-engine and sales fields.
+  Seed with fake data. Expect changes once the export lands.
+- **B3. Booking diary and job card prototype** on seed data. Show it to staff early.
+  The diary is the biggest adoption risk, so get feedback before polishing.
+- **B4. Search** (rego, phone) and **new-invoice GST maths.** These don't depend on the
+  accountant.
+- **B5. Xero sync against the Xero Demo Company.** Account codes go in a settings
+  table (product type → account) so the accountant's answers are data changes, not
+  code changes. Scope is invoices, contacts and customer payments.
+
+### Blocked — waits on real data or answers
+| Item | Waiting on |
+|---|---|
+| Import scripts | Export files in `exports/` |
+| Locking the schema (drop DRAFT) | Export profiled and confirmed against the draft |
+| Final Xero account codes | Accountant (`docs/ws-analysis.md` §5) |
+| Calling any screen "done" | Real imported data has been through it |
+| Going live with Xero | All of the above, plus the cutover date |
+
+### Next — user track
+1. Run the self-serve exports into `exports/`. That's Actions → Export (all 5) and
+   Actions → QuickBooks Export (all types, full date range). This unblocks the most.
+   See `docs/ws-analysis.md` §2.
+2. Find the contract end date. It sets the real deadline.
+3. Run through the 4 accountant questions in `docs/ws-analysis.md` §5 (5 minutes).
+4. Ask the floor how jobs are tracked. Statuses look unused (47 of 50 open jobs are
+   still "Booked In"). The answer shapes B3.
+5. Decide what to do with the 178 open jobs (finalise, void, or migrate as closed).
+6. Answer the open questions in `PLAN.md` §6.
 
 ### Done (recent, keep about 10, older lives in git)
 - 2026-11-07 — Wrote `PLAN.md` (extraction strategy, MVP scope, traps, stack, Xero).
@@ -151,6 +174,7 @@ that in §6 so the next Claude session reviews the diff.
 - 2026-11-07 — Read the WS → Xero mapping: all sales to 200, freight to 209, payments
   to 11100, and a purchases tax type that looks wrong (but unused). Accountant questions
   drafted in `docs/ws-analysis.md` §5.
+- 2026-11-07 — Agreed the build order (B1–B5) and recorded it in §5.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -174,3 +198,6 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-07 · Claude Code / Opus 5.5 · Read the WS Xero settings, read-only. · Not
   verified: whether finalised invoices carry `xero_id` (the open-invoices endpoint has
   none, as expected). Check in the export.
+- 2026-11-07 · Claude Code / Opus 5.5 · User approved starting the build before the
+  export and accountant answers. Build track B1–B5 recorded in §5. · The next agent
+  starts at B1. Use fake data only. Nothing goes live until the export reconciles.

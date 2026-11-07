@@ -21,7 +21,10 @@ Order of operations:
 3. Build the 4 screens the shop touches hourly.
 4. Cut over on a quiet Monday.
 
-Do **not** design the schema first. The export shape decides it.
+~~Do not design the schema first.~~ **Revised 2026-11-07:** a *draft* schema built
+from the vendor's import schema (`docs/ws-analysis.md`) is fine to build and prototype
+against using fake data. The export confirms or corrects it before anything goes live.
+The build order lives in `AGENTS.md` §5.
 
 ---
 
