@@ -1,0 +1,92 @@
+-- FAKE seed data for local development and prototyping (B2/B3). Every name, phone,
+-- email, rego and VIN here is invented. Never put real customer data in this file.
+-- Runs on `supabase db reset`. Staff/mechanics aren't seeded (they need auth users),
+-- so bookings start unassigned.
+
+insert into public.customers (id, customer_type, first_name, last_name, company_name, phone, mobile, email,
+                              address1, suburb, state, postcode, preferred_contact, cash_or_account, notes)
+values
+  ('c0000000-0000-4000-8000-000000000001', 'individual', 'Jordan', 'Testperson', null, '02 9000 0001', '0400 000 001', 'jordan@example.test', '1 Sample St', 'Parramatta', 'NSW', '2150', 'sms', 'cash', null),
+  ('c0000000-0000-4000-8000-000000000002', 'individual', 'Priya', 'Placeholder', null, null, '0400 000 002', 'priya@example.test', '22 Demo Rd', 'Blacktown', 'NSW', '2148', 'email', 'cash', 'Prefers morning drop-offs'),
+  ('c0000000-0000-4000-8000-000000000003', 'company', null, null, 'Fake Fleet Pty Ltd', '02 9000 0003', null, 'accounts@fakefleet.example.test', '3 Industrial Way', 'Seven Hills', 'NSW', '2147', 'email', 'account', '30-day account'),
+  ('c0000000-0000-4000-8000-000000000004', 'individual', 'Sam', 'Sampleton', null, null, '0400 000 004', null, '4 Example Ave', 'Penrith', 'NSW', '2750', 'sms', 'cash', null),
+  ('c0000000-0000-4000-8000-000000000005', 'individual', 'Alex', 'Dummy', null, '02 9000 0005', '0400 000 005', 'alex@example.test', '5 Mock Ln', 'Castle Hill', 'NSW', '2154', 'none', 'cash', 'Opted out of reminders'),
+  ('c0000000-0000-4000-8000-000000000006', 'company', null, null, 'Imaginary Plumbing', null, '0400 000 006', 'office@imaginary.example.test', '6 Pretend Pde', 'Rouse Hill', 'NSW', '2155', 'sms', 'account', null);
+
+insert into public.customer_contacts (customer_id, sort_order, first_name, last_name, phone, email, position)
+values ('c0000000-0000-4000-8000-000000000003', 0, 'Casey', 'Fleetmanager', '0400 000 031', 'casey@fakefleet.example.test', 'Fleet manager');
+
+insert into public.vehicles (id, customer_id, vin, rego, rego_state, make, model, year, body_type, colour, transmission,
+                             fuel_type, odometer, last_service, next_service, service_interval, rego_renewal_date)
+values
+  ('a0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'TESTVIN0000000001', 'FAK001', 'NSW', 'Toyota', 'Corolla', 2018, 'Hatch', 'White', 'Automatic', 'Petrol', 84210, current_date - 170, current_date + 12, 6, current_date + 90),
+  ('a0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000002', 'TESTVIN0000000002', 'FAK002', 'NSW', 'Mazda', 'CX-5', 2020, 'Wagon', 'Grey', 'Automatic', 'Petrol', 51200, current_date - 60, current_date + 120, 6, current_date + 200),
+  ('a0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000003', 'TESTVIN0000000003', 'FLEET1', 'NSW', 'Toyota', 'HiLux', 2019, 'Ute', 'White', 'Manual', 'Diesel', 162300, current_date - 95, current_date - 5, 3, current_date + 30),
+  ('a0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000003', 'TESTVIN0000000004', 'FLEET2', 'NSW', 'Isuzu', 'D-Max', 2021, 'Ute', 'Silver', 'Automatic', 'Diesel', 98750, current_date - 40, current_date + 50, 3, current_date + 150),
+  ('a0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-000000000004', null, 'FAK005', 'NSW', 'Holden', 'Commodore', 2012, 'Sedan', 'Red', 'Automatic', 'Petrol', 210400, current_date - 400, current_date - 35, 12, current_date + 20),
+  ('a0000000-0000-4000-8000-000000000006', 'c0000000-0000-4000-8000-000000000005', 'TESTVIN0000000006', 'FAK006', 'NSW', 'Hyundai', 'i30', 2016, 'Hatch', 'Blue', 'Automatic', 'Petrol', 120900, current_date - 200, current_date + 5, 12, current_date + 300),
+  ('a0000000-0000-4000-8000-000000000007', 'c0000000-0000-4000-8000-000000000006', 'TESTVIN0000000007', 'OLDPLT', 'NSW', 'Ford', 'Ranger', 2017, 'Ute', 'Black', 'Automatic', 'Diesel', 175000, current_date - 120, current_date + 60, 6, current_date + 60);
+
+-- Rego change: Imaginary Plumbing put personalised plates on the Ranger. OLDPLT lands in
+-- vehicle_rego_history via the trigger, so a search for the old plate still finds it.
+update public.vehicles set rego = 'PLUMB1' where id = 'a0000000-0000-4000-8000-000000000007';
+
+insert into public.products (id, item_code, description, product_type, retail_price, cost, default_labour_qty, gst_free)
+values
+  ('b0000000-0000-4000-8000-000000000001', 'LAB', 'Labour', 'labour', 140.00, 0, 1.00, false),
+  ('b0000000-0000-4000-8000-000000000002', 'LOGBOOK', 'Logbook service labour', 'labour', 140.00, 0, 1.50, false),
+  ('b0000000-0000-4000-8000-000000000003', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 'consumable', 14.00, 6.5000, null, false),
+  ('b0000000-0000-4000-8000-000000000004', 'OF-TEST1', 'Oil filter', 'part', 22.00, 9.2500, null, false),
+  ('b0000000-0000-4000-8000-000000000005', 'AF-TEST1', 'Air filter', 'part', 38.00, 16.0000, null, false),
+  ('b0000000-0000-4000-8000-000000000006', 'BP-FRONT', 'Front brake pads (set)', 'part', 95.00, 41.0000, null, false),
+  ('b0000000-0000-4000-8000-000000000007', 'TYRE-265', 'Tyre 265/65R17', 'tyre', 245.00, 160.0000, null, false),
+  ('b0000000-0000-4000-8000-000000000008', 'SUBLET-AC', 'Air-con regas (sublet)', 'sublet', 180.00, 120.0000, null, false);
+
+-- Invoices: ex-GST unit prices, 10% GST per line, totals stored (not derived later).
+-- Finalised ones: header first, then lines, then finalise (the guard requires that order).
+insert into public.invoices (id, doc_type, invoice_number, job_card_number, customer_id, vehicle_id, job_status,
+                             post_date, odometer, description, price_includes_tax, subtotal, gst, total, balance_due)
+values
+  ('d0000000-0000-4000-8000-000000000001', 'invoice', 'TEST-1001', 'JC-1001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'finalised', current_date - 170, 79800, 'Logbook service', false, 302.00, 30.20, 332.20, 0),
+  ('d0000000-0000-4000-8000-000000000002', 'invoice', 'TEST-1002', 'JC-1002', 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'finalised', current_date - 95, 158100, 'Service + front pads', false, 515.00, 51.50, 566.50, 566.50),
+  ('d0000000-0000-4000-8000-000000000003', 'invoice', 'TEST-1003', 'JC-1003', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'finalised', current_date - 60, 48900, 'Air-con regas', false, 180.00, 18.00, 198.00, 0);
+
+insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, unit_gst, line_amount)
+values
+  ('d0000000-0000-4000-8000-000000000001', 1, 'b0000000-0000-4000-8000-000000000002', 'labour', 'LOGBOOK', 'Logbook service labour', 1.50, 140.00, 14.00, 210.00),
+  ('d0000000-0000-4000-8000-000000000001', 2, 'b0000000-0000-4000-8000-000000000003', 'consumable', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 5.00, 14.00, 1.40, 70.00),
+  ('d0000000-0000-4000-8000-000000000001', 3, 'b0000000-0000-4000-8000-000000000004', 'part', 'OF-TEST1', 'Oil filter', 1.00, 22.00, 2.20, 22.00),
+  ('d0000000-0000-4000-8000-000000000002', 1, 'b0000000-0000-4000-8000-000000000002', 'labour', 'LOGBOOK', 'Logbook service labour', 1.50, 140.00, 14.00, 210.00),
+  ('d0000000-0000-4000-8000-000000000002', 2, 'b0000000-0000-4000-8000-000000000001', 'labour', 'LAB', 'Fit front brake pads', 1.00, 140.00, 14.00, 140.00),
+  ('d0000000-0000-4000-8000-000000000002', 3, 'b0000000-0000-4000-8000-000000000006', 'part', 'BP-FRONT', 'Front brake pads (set)', 1.00, 95.00, 9.50, 95.00),
+  ('d0000000-0000-4000-8000-000000000002', 4, 'b0000000-0000-4000-8000-000000000003', 'consumable', 'OIL-5W30', 'Engine oil 5W-30 (per litre)', 5.00, 14.00, 1.40, 70.00),
+  ('d0000000-0000-4000-8000-000000000003', 1, 'b0000000-0000-4000-8000-000000000008', 'sublet', 'SUBLET-AC', 'Air-con regas (sublet)', 1.00, 180.00, 18.00, 180.00);
+
+update public.invoices set finalised_at = (post_date + time '16:30') at time zone 'Australia/Sydney'
+where id in ('d0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000003');
+
+insert into public.payments (invoice_id, paid_on, amount, method, reference)
+values
+  ('d0000000-0000-4000-8000-000000000001', current_date - 170, 332.20, 'eftpos', null),
+  ('d0000000-0000-4000-8000-000000000003', current_date - 60, 198.00, 'card', null);
+  -- TEST-1002 is on account and still owing (balance_due 566.50).
+
+-- Open job cards (not finalised, so still editable).
+insert into public.invoices (id, doc_type, job_card_number, customer_id, vehicle_id, job_status, odometer, description, price_includes_tax)
+values
+  ('d0000000-0000-4000-8000-000000000004', 'invoice', 'JC-1004', 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'booked', 210400, 'Service overdue; check brakes', false),
+  ('d0000000-0000-4000-8000-000000000005', 'quote', 'JC-1005', 'c0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000007', 'waiting_approval', 175000, 'Quote: 2 tyres', false);
+
+insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, unit_gst, line_amount)
+values
+  ('d0000000-0000-4000-8000-000000000005', 1, 'b0000000-0000-4000-8000-000000000007', 'tyre', 'TYRE-265', 'Tyre 265/65R17', 2.00, 245.00, 24.50, 490.00),
+  ('d0000000-0000-4000-8000-000000000005', 2, 'b0000000-0000-4000-8000-000000000001', 'labour', 'LAB', 'Fit and balance', 0.50, 140.00, 14.00, 70.00);
+
+-- This week's diary (Sydney time), all unassigned until mechanics have staff rows.
+insert into public.bookings (starts_at, ends_at, customer_id, vehicle_id, invoice_id, title, notes)
+values
+  ((current_date + time '08:00') at time zone 'Australia/Sydney', (current_date + time '10:00') at time zone 'Australia/Sydney', 'c0000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000005', 'd0000000-0000-4000-8000-000000000004', 'FAK005 service + brakes', null),
+  ((current_date + time '10:30') at time zone 'Australia/Sydney', (current_date + time '12:00') at time zone 'Australia/Sydney', 'c0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000007', 'd0000000-0000-4000-8000-000000000005', 'PLUMB1 tyres (if approved)', 'Customer to confirm quote'),
+  ((current_date + 1 + time '08:30') at time zone 'Australia/Sydney', (current_date + 1 + time '11:00') at time zone 'Australia/Sydney', 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', null, 'FLEET1 service (overdue)', 'Fleet account'),
+  ((current_date + 2 + time '09:00') at time zone 'Australia/Sydney', (current_date + 2 + time '10:30') at time zone 'Australia/Sydney', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', null, 'FAK001 logbook service', null),
+  ((current_date + 3 + time '13:00') at time zone 'Australia/Sydney', (current_date + 3 + time '14:00') at time zone 'Australia/Sydney', 'c0000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000006', null, 'FAK006 check noise', 'Rattle from rear');

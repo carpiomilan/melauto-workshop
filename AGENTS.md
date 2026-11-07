@@ -179,6 +179,11 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Backups encrypted with age public key; private key only in the business password manager | A leaked GitHub or R2 secret can't read customer data |
 | 2026-11-07 | Restore test = restore into a throwaway local Supabase on ports 553xx (`scripts/restore-test.sh`), every 3 months and before go-live | Same as restoring into a new project, without touching live |
 
+| 2026-11-08 | Jobs and invoices share one `invoices` table (job card = unfinalised invoice; `doc_type` quote/invoice/credit_note), as in WS | 1:1 import of WS history; one record per job lifecycle |
+| 2026-11-08 | Invariants enforced by DB triggers: finalised invoices + their lines frozen (void one-way, credit note instead), rego changes auto-logged to `vehicle_rego_history`, Xero-synced payments frozen | Can't be bypassed by app bugs or future agents |
+| 2026-11-08 | DRAFT access: active staff read/write business tables, admins delete, advisors+admins record payments. Mechanics need a staff row (an account) to appear in the diary | Simple until floor feedback says otherwise |
+| 2026-11-08 | Suppliers, stock control and bundles left out of B2 | Supplier invoices unused in WS; stock may be fiction (PLAN §4) |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -200,7 +205,12 @@ that in §6 so the next Claude session reviews the diff.
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
 - **B1 is done (B1a, B1b, B1c).** Backups run nightly and the restore test passed on a
-  real backup 2026-11-08. Next is **B2 (draft schema)** `[Opus / high]`.
+  real backup 2026-11-08.
+- **B2 built and tested locally; the user pushes the migration** (same `db push --db-url`
+  procedure below; dry run should list only `20261107143614_draft_core_schema.sql`).
+  **Don't push the seed** (`--include-seed`): `supabase/seed.sql` is local fake data.
+  Whether B3's staff demo on Vercel gets fake data on the live project is a B3 decision.
+  After the push: check `get_advisors` (security + performance) via the MCP.
 - **B1c storage: Cloudflare R2, set up by the user 2026-11-07.** Endpoint
   `https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com` (not secret).
   Access key + secret live in the business password manager only. Setup per
@@ -290,6 +300,9 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — B2 (local): DRAFT core schema (customers, contacts, vehicles + rego
+  history, products, invoices, lines, payments, bookings), fake seed, 28 new pgTAP checks
+  (40 total), backup check now requires staff rows, restore test checks every table.
 - 2026-11-08 — B1c done: first live backup ran green, restore test passed on it.
 - 2026-11-07 — B1c (local): nightly backup workflow, dump script with sanity checks,
   restore test passing end to end on the local stack, `docs/backups.md`.
@@ -366,3 +379,9 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   data referenced missing tables → the script now pins `.temp/gotrue-version` and
   `.temp/storage-version` from live. · The private backup key was used on this Mac for
   the test; the user should delete `~/Desktop/melautocare-backup-key.txt` afterwards.
+- 2026-11-08 · Claude Code / Opus 5.5 · B2 schema built, seeded and tested locally (40/40
+  pgTAP, lint clean, backup+restore of all 10 tables). · Import order matters: insert an
+  invoice unfinalised, add its lines, then set `finalised_at`, or the guard rejects the
+  lines. Tightened `backup-dump.sh` (counts COPY rows, so an empty staff table now fails
+  the nightly job) and `restore-test.sh` (RLS / anon / truncate checked on every public
+  table, by OID). Local test users were wiped by `db reset` and recreated by hand.

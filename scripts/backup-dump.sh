@@ -19,9 +19,12 @@ supabase db dump --db-url "$DB_URL" -f "$OUT/history_schema.sql" --schema supaba
 supabase db dump --db-url "$DB_URL" -f "$OUT/history_data.sql" --use-copy --data-only --schema supabase_migrations
 
 fail() { echo "BACKUP CHECK FAILED: $1" >&2; exit 1; }
+# Rows in a COPY block: lines between 'COPY "schema"."table"' and the '\.' terminator.
+copy_rows() { awk -v t="COPY \"$2\".\"$3\"" 'index($0, t) == 1 {on=1; next} on && $0 == "\\." {on=0} on {n++} END {print n+0}' "$1"; }
+
 grep -q '"public"."staff"' "$OUT/schema.sql" || fail "schema.sql has no public.staff table"
-grep -q 'COPY "auth"."users"' "$OUT/data.sql" || fail "data.sql has no auth.users data (staff logins)"
-grep -q 'COPY "public"."staff"' "$OUT/data.sql" || fail "data.sql has no public.staff data"
-grep -q 'COPY "supabase_migrations"."schema_migrations"' "$OUT/history_data.sql" || fail "no migration history"
+[ "$(copy_rows "$OUT/data.sql" auth users)" -ge 1 ] || fail "no login accounts (auth.users) in the dump"
+[ "$(copy_rows "$OUT/data.sql" public staff)" -ge 1 ] || fail "no staff rows in the dump"
+[ "$(copy_rows "$OUT/history_data.sql" supabase_migrations schema_migrations)" -ge 1 ] || fail "no migration history"
 
 echo "Dump OK: $(du -sh "$OUT" | cut -f1) in $OUT"

@@ -78,19 +78,25 @@ RESULT="$(docker exec "$DB_CONTAINER" psql -U postgres -d postgres -tA -F '|' -c
     (select count(*) from public.staff s join auth.users u on u.id = s.id where s.role = 'admin' and s.active),
     (select relrowsecurity from pg_class where oid = 'public.staff'::regclass),
     (select count(*) from pg_policy where polrelid = 'public.staff'::regclass),
-    has_table_privilege('anon', 'public.staff', 'select'),
-    has_table_privilege('authenticated', 'public.staff', 'truncate'),
+    (select count(*) from pg_tables where schemaname = 'public'),
+    (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity),
+    (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege('anon', c.oid, 'select')),
+    (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege('authenticated', c.oid, 'truncate')),
     (select count(*) from supabase_migrations.schema_migrations)")"
-IFS='|' read -r USERS STAFF ADMINS RLS POLICIES ANON_SELECT AUTH_TRUNCATE MIGRATIONS <<<"$RESULT"
+IFS='|' read -r USERS STAFF ADMINS RLS POLICIES TABLES NO_RLS ANON_READABLE TRUNCATABLE MIGRATIONS <<<"$RESULT"
 
-echo "    login accounts:       $USERS"
-echo "    staff rows:           $STAFF"
-echo "    active admins:        $ADMINS"
-echo "    RLS on staff:         $RLS"
-echo "    staff policies:       $POLICIES"
-echo "    anon can read staff:  $ANON_SELECT"
-echo "    can truncate staff:   $AUTH_TRUNCATE"
-echo "    migrations recorded:  $MIGRATIONS"
+echo "    login accounts:             $USERS"
+echo "    staff rows:                 $STAFF"
+echo "    active admins:              $ADMINS"
+echo "    RLS on staff:               $RLS (policies: $POLICIES)"
+echo "    public tables:              $TABLES"
+echo "    tables without RLS:         $NO_RLS"
+echo "    tables anon can read:       $ANON_READABLE"
+echo "    tables users can truncate:  $TRUNCATABLE"
+echo "    migrations recorded:        $MIGRATIONS"
 
 ok=true
 [ "$USERS" -ge 1 ] || ok=false
@@ -98,8 +104,10 @@ ok=true
 [ "$ADMINS" -ge 1 ] || ok=false
 [ "$RLS" = "t" ] || ok=false
 [ "$POLICIES" -eq 4 ] || ok=false
-[ "$ANON_SELECT" = "f" ] || ok=false
-[ "$AUTH_TRUNCATE" = "f" ] || ok=false
+[ "$TABLES" -ge 1 ] || ok=false
+[ "$NO_RLS" -eq 0 ] || ok=false
+[ "$ANON_READABLE" -eq 0 ] || ok=false
+[ "$TRUNCATABLE" -eq 0 ] || ok=false
 [ "$MIGRATIONS" -ge 1 ] || ok=false
 
 echo "5/5 Cleaning up the test copy..."
