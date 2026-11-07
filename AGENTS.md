@@ -159,27 +159,16 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **B1a part-done.** Done: Next.js 16.4.5 (App Router, TS, Tailwind 4, ESLint, npm)
-  at the repo root, placeholder home page, `@supabase/supabase-js` + `@supabase/ssr`
-  installed. `npm run build` and `npm run lint` pass. **Left for B1a, in order:**
-  1. Confirm the `supabase-workshop` MCP sees only `dyygxhytilbtwrzgnlep`, read-only
-     (user authorised it mid-session, so a fresh session is needed for the tools to load).
-  2. `supabase init` (local `supabase/` folder for migrations). No `supabase link` yet.
-  3. `lib/supabase/client.ts` and `server.ts` using `@supabase/ssr`. Read
-     `node_modules/next/dist/docs/` first (Next 16 APIs differ). No session-refresh
-     proxy yet, that's B1b.
-  4. `.env.example` with `NEXT_PUBLIC_SUPABASE_URL=https://dyygxhytilbtwrzgnlep.supabase.co`
-     and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`. The user pastes the key into
-     `.env.local` and the Vercel project env.
-  5. Deploy: `vercel whoami` must print `milan-3859` (the business account, never
-     `cupenhagen`). Then `vercel link` + deploy.
+- **B1a done.** Next up is **B1b (auth, roles, RLS)** `[Opus / high]`.
+- **User action before B1b:** paste the publishable key (Supabase dashboard → Project
+  Settings → API Keys, `sb_publishable_...`) into `.env.local` and into the Vercel
+  project env (Production + Preview) as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, plus
+  `NEXT_PUBLIC_SUPABASE_URL`. Neither is set in Vercel yet. The deployed placeholder
+  page doesn't call Supabase, so nothing is broken meanwhile.
 - `npm install` reported 8 moderate audit findings from the scaffold. Not fixed (no
   `--force`). Review at B1b.
 
 ### Next — build track (agents, in order, fake data only)
-- **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, folder
-  structure, running locally. Business Vercel account exists and the CLI is logged in
-  as `milan-3859`. Never deploy to the personal account. Progress is in §5 Now.
 - **B1b. Auth, roles and RLS** `[Opus / high]`: login, staff roles, and RLS policies on
   every table.
 - **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
@@ -230,6 +219,9 @@ that in §6 so the next Claude session reviews the diff.
   drafted in `docs/ws-analysis.md` §5.
 - 2026-11-07 — Agreed the build order (B1–B5) and recorded it in §5.
 - 2026-11-07 — B1a scaffold: Next.js 16 app at the repo root, builds clean.
+- 2026-11-07 — B1a finished: `supabase/` initialised (not linked), `lib/supabase/`
+  browser and server clients, `.env.example`, Vercel project `milan-3859/workshop`
+  deployed (production: https://workshop-coral-five.vercel.app).
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -264,3 +256,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   in without the generator's README/AGENTS.md. Vercel CLI switched to `milan-3859`. ·
   `next dev` upserts a managed `nextjs-agent-rules` block into this file. That's
   expected: commit it, don't strip it. Session ended so the Supabase MCP tools can load.
+- 2026-11-07 · Claude Code / Opus 5.5 · Finished B1a. Gate passed: `supabase-workshop`
+  returns only `dyygxhytilbtwrzgnlep`, runs as `supabase_read_only_user` with
+  `transaction_read_only=on`, and exposes no account-level or write tools.
+  `vercel whoami` = `milan-3859`. · First deploy went to production automatically
+  (Vercel does that for a project's first deploy). `vercel link` wrote a
+  `VERCEL_OIDC_TOKEN` into `.env.local` (gitignored) and appended `.vercel` to
+  `.gitignore`. Supabase CLI is 2.75.0 (3.0.0 available, not upgraded).
