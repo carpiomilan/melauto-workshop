@@ -167,25 +167,29 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **B1b code done and tested locally; not yet on the remote project.** The migration
-  `supabase/migrations/20261107114139_staff_and_roles.sql` must be pushed by the user
-  (needs the DB password, which agents never handle):
-  1. Supabase dashboard → Authentication → Sign In / Providers: turn **off** "Allow new
-     users to sign up". Keep the Email provider on.
-  2. Push with `supabase db push --db-url <session-pooler URL>` (dashboard → Connect →
-     Session pooler), password entered via a hidden prompt, `--dry-run` first. **Not
-     `supabase link`**: the CLI is logged in to the user's personal Supabase account,
-     which can't see this org, and re-logging the CLI would affect personal projects.
-     Check `list_migrations` via the MCP afterwards.
-  3. Create the first admin: Authentication → Users → Add user (auto-confirm), then in
-     the SQL editor: `insert into public.staff (id, full_name, role) select id, '<name>',
-     'admin' from auth.users where email = '<email>';`
-  4. Then deploy (`vercel whoami` = `milan-3859` first). Until then production runs the
-     old placeholder with no login.
+- **B1b done and live.** Migration `20261107114139_staff_and_roles` pushed to the remote
+  project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
+  "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
+  signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
+- **How to push migrations:** the user runs, in one terminal window (not the chat `!`
+  prompt, which is a different shell):
+  `PW=$(python3 -c 'import urllib.parse,getpass;print(urllib.parse.quote(getpass.getpass("DB password: "),safe=""))')`
+  then `supabase db push [--dry-run] --db-url "postgresql://postgres.dyygxhytilbtwrzgnlep:${PW}@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres"`
+  then `unset PW`. Session pooler, because the direct host is IPv6-only and this network
+  has no IPv6. Not `supabase link`: the CLI is logged in to the user's personal Supabase
+  account, which can't see this org. Verify afterwards with the MCP (`list_migrations`).
+  Repeated wrong passwords get the IP temporarily banned, so stop after one failure.
+- **Adding staff:** dashboard → Authentication → Users → Add user (auto-confirm), then
+  `insert into public.staff (id, full_name, role) select id, '<name>', '<role>' from
+  auth.users where lower(email) = lower('<email>') returning full_name, role;`. One
+  login per person, never shared. No staff-management screen yet.
 - Local dev: `supabase start -x imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor`
   then the `dev-local-supabase` config in `.claude/launch.json` (port 3001, reads local
   keys from `supabase status`). Local test users are created by hand via the auth admin
   API; nothing with a password is committed.
+- Security advisor flags `public.rls_auto_enable()` (callable by anon/authenticated).
+  It's Supabase's own auto-RLS event-trigger function, which can't be called directly.
+  Left alone; recheck if Supabase changes it.
 
 ### Next — build track (agents, in order, fake data only)
 - **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
@@ -243,6 +247,8 @@ that in §6 so the next Claude session reviews the diff.
   session refresh, `/login`, sign-out, home shows name/role. Verified by real sign-in
   on the local stack (admin, non-staff, wrong password, sign-out, self-signup refused,
   anon REST denied) and a clean `npm run build`.
+- 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
+  redeployed with login.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -291,3 +297,7 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   and `lib/supabase/server.ts` calls `await connection()` because supabase-js reads the
   clock. (3) The hidden Browser pane pauses animation frames, so streamed Suspense
   content looks missing there; check the HTML instead. Remote push is the user's step.
+- 2026-11-07 · Claude Code / Opus 5.5 · B1b pushed to remote and deployed. Remote state
+  checked via MCP: RLS on, 4 policies, anon has no table or function access,
+  authenticated has no TRUNCATE. · The read-only MCP user bypasses RLS, so its counts
+  are real. Pooler host is `aws-0-ap-southeast-2`.
