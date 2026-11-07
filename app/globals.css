@@ -1,26 +1,24 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Look kept close to Workshop Software for staff familiarity (layout and palette only;
+   no copied assets, fonts or text). Mel Auto Care's own brand (black + gold #D2A02F,
+   logo in public/brand) is parked for later. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-accent: #0d8a8a;        /* teal: active nav, primary buttons */
+  --color-accent-dark: #0a6f6f;
+  --color-canvas: #f2f2f2;        /* page and sidebar background */
+  --color-panel: #ffffff;
+  --color-panel-head: #e2e2e2;    /* grey panel header bars */
+  --color-line: #dddddd;          /* grid and table lines */
+  --color-ink: #303030;           /* body text */
+  --color-muted: #6b7575;
+  --color-btn: #f5f5f5;           /* button-group buttons */
+  --color-btn-active: #cccccc;
+  --font-sans: var(--font-lato), Arial, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }

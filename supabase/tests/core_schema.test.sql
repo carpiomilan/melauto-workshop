@@ -2,13 +2,13 @@
 -- Runs against the seeded local DB (supabase db reset). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000000a1', 'admin@example.test'),
-  ('00000000-0000-0000-0000-0000000000a2', 'advisor@example.test'),
-  ('00000000-0000-0000-0000-0000000000a3', 'mechanic@example.test'),
-  ('00000000-0000-0000-0000-0000000000a4', 'outsider@example.test');
+  ('00000000-0000-0000-0000-0000000000a1', 'pgtap-admin@example.test'),
+  ('00000000-0000-0000-0000-0000000000a2', 'pgtap-advisor@example.test'),
+  ('00000000-0000-0000-0000-0000000000a3', 'pgtap-mechanic@example.test'),
+  ('00000000-0000-0000-0000-0000000000a4', 'pgtap-outsider@example.test');
 insert into public.staff (id, full_name, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'Test Admin', 'admin'),
   ('00000000-0000-0000-0000-0000000000a2', 'Test Advisor', 'advisor'),
@@ -35,6 +35,11 @@ select throws_ok($$ insert into public.vehicle_rego_history (vehicle_id, rego)
                     values ('a0000000-0000-4000-8000-000000000001', 'HACK1') $$,
   '42501', null, 'nobody writes rego history directly');
 select throws_ok($$ truncate public.customers cascade $$, '42501', null, 'mechanic cannot truncate');
+select isnt_empty($$ delete from public.invoice_lines
+                     where invoice_id = 'd0000000-0000-4000-8000-000000000005' and line_no = 2 returning id $$,
+  'mechanic can remove a line from an open job card');
+select throws_ok($$ delete from public.invoice_lines where invoice_id = 'd0000000-0000-4000-8000-000000000001' and line_no = 1 $$,
+  'P0001', null, 'mechanic still cannot remove a line from a finalised invoice');
 
 select pg_temp.act_as('00000000-0000-0000-0000-0000000000a4');  -- signed in, not staff
 select is((select count(*) from public.customers), 0::bigint, 'non-staff sees no customers');

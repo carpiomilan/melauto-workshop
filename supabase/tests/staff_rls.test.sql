@@ -5,10 +5,10 @@ select plan(12);
 
 -- Fake users (fixed ids so the test is readable).
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-00000000000a', 'admin@example.test'),
-  ('00000000-0000-0000-0000-00000000000b', 'mechanic@example.test'),
-  ('00000000-0000-0000-0000-00000000000c', 'outsider@example.test'),
-  ('00000000-0000-0000-0000-00000000000d', 'inactive@example.test');
+  ('00000000-0000-0000-0000-00000000000a', 'pgtap-admin@example.test'),
+  ('00000000-0000-0000-0000-00000000000b', 'pgtap-mechanic@example.test'),
+  ('00000000-0000-0000-0000-00000000000c', 'pgtap-outsider@example.test'),
+  ('00000000-0000-0000-0000-00000000000d', 'pgtap-inactive@example.test');
 
 insert into public.staff (id, full_name, role, active) values
   ('00000000-0000-0000-0000-00000000000a', 'Test Admin', 'admin', true),
@@ -22,7 +22,7 @@ $$;
 
 -- Mechanic: reads all staff, can't change anything.
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b');
-select is((select count(*) from public.staff), 3::bigint, 'mechanic sees all staff');
+select is((select count(*) from public.staff where full_name like 'Test %'), 3::bigint, 'mechanic sees all staff (incl. inactive)');
 select is_empty(
   $$ update public.staff set role = 'admin' where id = '00000000-0000-0000-0000-00000000000b' returning id $$,
   'mechanic cannot promote themselves');

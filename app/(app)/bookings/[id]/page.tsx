@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireStaff } from "@/lib/staff";
+import { UUID } from "@/lib/format";
+import { dateOf, minutesOfDay } from "@/lib/time";
+import { SubmitButton } from "../../../submit-button";
+import { BookingForm } from "../booking-form";
+import { cancelBooking, openJobCard, updateBooking } from "../actions";
+import { bookingOptions } from "../options";
+
+// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
+export const instant = false;
+
+export default async function BookingPage({ params }: PageProps<"/bookings/[id]">) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const { supabase } = await requireStaff();
+
+  const [{ data: b, error }, { vehicles, mechanics }] = await Promise.all([
+    supabase.from("bookings").select("*").eq("id", id).maybeSingle(),
+    bookingOptions(supabase),
+  ]);
+  if (error) throw error;
+  if (!b) notFound();
+
+  const date = dateOf(b.starts_at);
+  return (
+    <section className="overflow-hidden rounded border border-line bg-panel">
+      <h1 className="border-t-2 border-t-accent bg-panel-head px-4 py-2 text-lg font-bold">
+        Booking{b.cancelled_at && <span className="ml-2 text-red-700">(cancelled)</span>}
+      </h1>
+      <BookingForm
+        action={updateBooking.bind(null, id)}
+        vehicles={vehicles}
+        mechanics={mechanics}
+        submitLabel="Save changes"
+        defaults={{
+          vehicleId: b.vehicle_id ?? "",
+          date,
+          startMin: minutesOfDay(b.starts_at),
+          duration: Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60_000),
+          staffId: b.staff_id ?? "",
+          title: b.title ?? "",
+          notes: b.notes ?? "",
+        }}
+      >
+        {b.invoice_id ? (
+          <Link href={`/jobs/${b.invoice_id}`} className="rounded border border-accent px-4 py-1.5 text-accent">
+            Go to job card
+          </Link>
+        ) : (
+          <SubmitButton pendingText="Opening…" formAction={openJobCard.bind(null, id)} className="rounded border border-accent px-4 py-1.5 text-accent">
+            Open job card
+          </SubmitButton>
+        )}
+        {!b.cancelled_at && (
+          <SubmitButton pendingText="Cancelling…" formAction={cancelBooking.bind(null, id, date)} className="ml-auto rounded border border-red-300 px-4 py-1.5 text-red-700">
+            Cancel booking
+          </SubmitButton>
+        )}
+      </BookingForm>
+    </section>
+  );
+}

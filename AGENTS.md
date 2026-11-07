@@ -89,9 +89,13 @@ the user sets up a business Vercel account or team and a scoped connection exist
 Until then, scaffold and run locally only. Note that Vercel's Hobby plan is for
 non-commercial use, so a business app likely needs Pro. Check current terms.
 
-**Brand:** the business is Mel Auto Care. Logo, colours and fonts come from
-melautocare.com.au (the business's own site, so fine to use). Pull them into one theme
-file at the start of B3, not before. The current UI is a deliberate placeholder.
+**Brand / look:** the business is Mel Auto Care (Truganina and Melton, **VIC**; app runs
+on `Australia/Melbourne` time). Per the user (2026-11-08) the UI stays **close to
+Workshop Software's look for now** (layout and palette only, tokens in
+`app/globals.css`; no copied assets, fonts or wording), for staff familiarity. Mel's own
+brand (black + gold `#D2A02F`, Lato/Cabin, logo saved in `public/brand/logo.png`) is
+parked for later. **Single site (Truganina) for now**; multi-branch is a future feature
+(a small migration adding a location to bookings/staff).
 
 **GitHub:** the repo is `carpiomilan/melauto-workshop` (private), owned by the
 business's GitHub account (`carpiomilan`, business email, 2FA on). The user's personal
@@ -184,6 +188,11 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | DRAFT access: active staff read/write business tables, admins delete, advisors+admins record payments. Mechanics need a staff row (an account) to appear in the diary | Simple until floor feedback says otherwise |
 | 2026-11-08 | Suppliers, stock control and bundles left out of B2 | Supplier invoices unused in WS; stock may be fiction (PLAN §4) |
 
+| 2026-11-08 | UI looks like Workshop Software for now (user's call), not Mel's brand | Staff familiarity; brand parked, not dropped |
+| 2026-11-08 | Signed-in pages use `export const instant = false` (per page; the layout's doesn't carry down) | Staff-only, per-user data; nothing should be cached. Next's documented opt-out. |
+| 2026-11-08 | Diary drag uses native HTML drag and drop + `useOptimistic` | No dependency. Works with a mouse; tablets need pointer-event dragging later. |
+| 2026-11-08 | Any active staff can remove lines from an open job card (migration `…145623`) | Routine correction; finalised invoices stay locked by trigger |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -206,10 +215,16 @@ that in §6 so the next Claude session reviews the diff.
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
 - **B1 is done (B1a, B1b, B1c).** Backups run nightly and the restore test passed on a
   real backup 2026-11-08.
-- **B2 done and live** (2026-11-08): `20261107143614_draft_core_schema` pushed; live check
-  10 public tables, all RLS, 0 anon-readable, 0 truncatable, 37 policies, 10 triggers,
-  no seed data. Next is **B3 (booking diary + job card prototype)** `[Sonnet / medium]`.
-  Open B3 decision: fake demo data on the live project so staff can try it on Vercel.
+- **B2 done and live** (2026-11-08). 10 tables, all RLS, no seed data on live.
+- **B3 prototype built and tested locally, not deployed.** Diary day view (mechanic
+  columns + Unassigned, drag to move/reassign, click empty slot to book, click to edit),
+  booking create/edit/cancel, open job card from a booking, job card (status, notes,
+  odometer, lines with add/remove, estimate totals, last visits), open-jobs list.
+  **Before deploying:** the user pushes migration
+  `20261107145623_staff_can_remove_open_job_lines` (non-admins can't remove lines on live
+  until then). **Open decision:** fake demo data on the live project so staff can try it.
+  Live has no mechanics yet: the diary shows only "Unassigned" until mechanic staff rows
+  exist. Then get floor feedback before polishing (PLAN §3).
 - **Recommended, user to do:** turn on leaked password protection (Supabase advisor
   warning; may need a paid plan, unverified).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
@@ -293,6 +308,8 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — B3 prototype (local): WS-like theme, app shell, diary, bookings, job card,
+  jobs list. Verified in the browser on the local stack and with a clean production build.
 - 2026-11-08 — B2 live: migration pushed and verified on the remote project.
 - 2026-11-08 — B2 (local): DRAFT core schema (customers, contacts, vehicles + rego
   history, products, invoices, lines, payments, bookings), fake seed, 28 new pgTAP checks
@@ -379,3 +396,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   lines. Tightened `backup-dump.sh` (counts COPY rows, so an empty staff table now fails
   the nightly job) and `restore-test.sh` (RLS / anon / truncate checked on every public
   table, by OID). Local test users were wiped by `db reset` and recreated by hand.
+- 2026-11-08 · Claude Code / Opus 5.5 · B3 prototype. Looked at WS's dashboard and diary
+  read-only in the user's Chrome (they signed in) for layout and palette; no job card
+  editor opened. · Gotchas: seed must use `(now() at time zone 'Australia/Melbourne')::date`,
+  not `current_date` (UTC); pgTAP users now use `pgtap-*@example.test` so local staff
+  don't clash; Next 16 keeps the previous page mounted but hidden (Activity), so DOM
+  queries see two pages, so check visibility. Placeholder GST in `jobs/actions.ts addLine`
+  (10%/unit, cents) is B4b's to replace. Local test staff: scratchpad script, not committed.

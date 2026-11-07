@@ -1,0 +1,101 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireStaff } from "@/lib/staff";
+import { UUID } from "@/lib/format";
+import { JOB_STATUSES, LINE_TYPES } from "./statuses";
+
+async function staffClient() {
+  const { supabase, staff } = await requireStaff();
+  if (!staff) throw new Error("Not staff");
+  return supabase;
+}
+
+const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim() || null;
+
+export async function updateJob(id: string, formData: FormData) {
+  if (!UUID.test(id)) throw new Error("Bad job");
+  const status = String(formData.get("job_status") ?? "");
+  if (!JOB_STATUSES.some(([s]) => s === status)) throw new Error("Pick a status");
+  const odoRaw = text(formData, "odometer");
+  const odometer = odoRaw === null ? null : Number(odoRaw.replace(/\D/g, ""));
+  if (odometer !== null && (!Number.isInteger(odometer) || odometer > 2_000_000)) throw new Error("Check the odometer");
+
+  const supabase = await staffClient();
+  const { error } = await supabase
+    .from("invoices")
+    .update({
+      job_status: status,
+      description: text(formData, "description"),
+      job_card_notes: text(formData, "job_card_notes"),
+      odometer,
+    })
+    .eq("id", id);
+  if (error) throw error;
+  revalidatePath(`/jobs/${id}`);
+  revalidatePath("/jobs");
+}
+
+// ponytail: placeholder GST maths for the prototype (10% per unit unless the product is
+// GST-free, rounded per unit in whole cents). B4b owns the real rules and finalising.
+export async function addLine(invoiceId: string, formData: FormData) {
+  if (!UUID.test(invoiceId)) throw new Error("Bad job");
+  const productId = String(formData.get("product_id") ?? "");
+  if (productId && !UUID.test(productId)) throw new Error("Bad product");
+  const qty = Number(formData.get("quantity"));
+  if (!(qty > 0 && qty <= 10_000)) throw new Error("Check the quantity");
+  const lineType = LINE_TYPES.find((t) => t === formData.get("line_type")) ?? "part";
+
+  const supabase = await staffClient();
+  let product: { item_code: string; description: string | null; product_type: string; retail_price: number | null; gst_free: boolean } | null = null;
+  if (productId) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("item_code, description, product_type, retail_price, gst_free")
+      .eq("id", productId)
+      .single();
+    if (error) throw error;
+    product = data;
+  }
+
+  const priceRaw = text(formData, "unit_price");
+  const unitPrice = priceRaw === null ? Number(product?.retail_price ?? NaN) : Number(priceRaw);
+  if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new Error("Enter a price");
+  const description = text(formData, "description") ?? product?.description ?? null;
+  if (!description) throw new Error("Enter a description");
+
+  const unitCents = Math.round(unitPrice * 100);
+  const gstCents = product?.gst_free ? 0 : Math.round(unitCents / 10);
+  const lineCents = Math.round(qty * unitCents);
+
+  const { data: last } = await supabase
+    .from("invoice_lines")
+    .select("line_no")
+    .eq("invoice_id", invoiceId)
+    .order("line_no", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { error } = await supabase.from("invoice_lines").insert({
+    invoice_id: invoiceId,
+    line_no: (last?.line_no ?? 0) + 1,
+    product_id: productId || null,
+    line_type: product?.product_type ?? lineType,
+    item_code: product?.item_code ?? null,
+    description,
+    quantity: qty,
+    unit_price: unitCents / 100,
+    unit_gst: gstCents / 100,
+    line_amount: lineCents / 100,
+  });
+  if (error) throw error;
+  revalidatePath(`/jobs/${invoiceId}`);
+}
+
+export async function deleteLine(invoiceId: string, lineId: string) {
+  if (!UUID.test(invoiceId) || !UUID.test(lineId)) throw new Error("Bad line");
+  const supabase = await staffClient();
+  const { error } = await supabase.from("invoice_lines").delete().eq("id", lineId).eq("invoice_id", invoiceId);
+  if (error) throw error;
+  revalidatePath(`/jobs/${invoiceId}`);
+}
