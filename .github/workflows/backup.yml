@@ -1,0 +1,69 @@
+name: Nightly database backup
+
+on:
+  schedule:
+    # 16:23 UTC = 3:23am AEDT / 2:23am AEST. Off the hour, when GitHub is less busy.
+    # GitHub emails failures to whoever LAST EDITED this cron line, so the business
+    # account (carpiomilan) must make the last edit to it. See docs/backups.md.
+    - cron: "23 16 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      R2_ENDPOINT: https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com
+      R2_BUCKET: melautocare-db-backups
+      # Public half of the backup key (safe to publish). The private half lives only
+      # in the business password manager and is needed to read any backup.
+      AGE_RECIPIENT: REPLACE_WITH_AGE_PUBLIC_KEY
+    steps:
+      - name: Check the encryption key is set
+        run: |
+          case "$AGE_RECIPIENT" in age1*) ;; *) echo "AGE_RECIPIENT is not an age public key" >&2; exit 1 ;; esac
+
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Dump database
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          PW=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["DB_PASSWORD"], safe=""))')
+          echo "::add-mask::$PW"
+          scripts/backup-dump.sh \
+            "postgresql://postgres.dyygxhytilbtwrzgnlep:${PW}@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres" \
+            dump
+
+      - name: Encrypt
+        run: tar -czf - -C dump . | age -r "$AGE_RECIPIENT" -o backup.tar.gz.age
+
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          KEY="db/$(date -u +%Y/%m)/backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz.age"
+          aws s3 cp backup.tar.gz.age "s3://$R2_BUCKET/$KEY" --endpoint-url "$R2_ENDPOINT" --no-progress
+          SIZE=$(aws s3api head-object --bucket "$R2_BUCKET" --key "$KEY" --endpoint-url "$R2_ENDPOINT" --query ContentLength --output text)
+          [ "$SIZE" -gt 1000 ] || { echo "Uploaded file is suspiciously small: $SIZE bytes" >&2; exit 1; }
+          echo "Uploaded $KEY ($SIZE bytes)"

@@ -119,6 +119,9 @@ Link to them.
 - **No real customer data in AI prompts.** Use sample or anonymised data for building.
 - **No go-live without** point-in-time recovery enabled, an external `pg_dump`
   schedule and one tested restore.
+- **Every restore runs `scripts/restore-prep.sql` on the target first.** pg_dump replays
+  only the grants a table has, not our revokes, so restoring onto Supabase's default
+  privileges reopens tables to anon (caught by the restore test).
 - **Supabase defaults are fail-closed:** auto-expose new tables is OFF and auto-RLS is
   ON. Every migration that creates a table must explicitly `GRANT` the access it needs
   and add RLS policies, or the table stays unreachable. That's intended. Never fix it
@@ -169,6 +172,10 @@ that in §6 so the next Claude session reviews the diff.
 
 | 2026-11-07 | Backups go to Cloudflare R2, bucket `melautocare-db-backups` (Oceania), 30-day lock + 90-day delete, Account API token | Free at this size, keys don't expire, Oceania location. Hands-off for handover to Melandro. |
 
+| 2026-11-07 | Backup job runs on GitHub Actions in the business repo; dump via `scripts/backup-dump.sh` (Supabase's documented roles/schema/data/history set) | Free at this size, no server to maintain, secrets held by the business |
+| 2026-11-07 | Backups encrypted with age public key; private key only in the business password manager | A leaked GitHub or R2 secret can't read customer data |
+| 2026-11-07 | Restore test = restore into a throwaway local Supabase on ports 553xx (`scripts/restore-test.sh`), every 3 months and before go-live | Same as restoring into a new project, without touching live |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -189,6 +196,12 @@ that in §6 so the next Claude session reviews the diff.
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
+- **B1c built and tested locally; waiting on the user** for `docs/backups.md` setup:
+  (1) `age-keygen`, send the public key → agent replaces `AGE_RECIPIENT` in
+  `.github/workflows/backup.yml`; (2) three Actions secrets via the browser as
+  `carpiomilan`; (3) `carpiomilan` edits the cron line (failure emails go to the last
+  editor); (4) manual run; (5) real restore test with `scripts/restore-test.sh`. The
+  user pushes (agent `git push` is blocked by the permission classifier).
 - **B1c storage: Cloudflare R2, set up by the user 2026-11-07.** Endpoint
   `https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com` (not secret).
   Access key + secret live in the business password manager only. Setup per
@@ -278,6 +291,8 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-07 — B1c (local): nightly backup workflow, dump script with sanity checks,
+  restore test passing end to end on the local stack, `docs/backups.md`.
 - 2026-11-07 — Fixed "sign-in does nothing" on production: functions moved to `syd1`,
   pending state on submit buttons.
 
@@ -337,3 +352,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   a slow, feedback-less button kept cancelling the redirect. Functions were in `iad1`
   against a Sydney DB. Fixed with `syd1` + pending button. · Vercel Hobby runtime logs
   return nothing useful here; use Supabase `query_logs` (auth_logs) to debug auth.
+- 2026-11-07 · Claude Code / Opus 5.5 · B1c built. Repo pushed by the user to
+  `carpiomilan/melauto-workshop`. Restore test first FAILED: restored `staff` was readable
+  by anon and truncatable, because pg_dump doesn't replay revokes and a new Supabase DB
+  grants everything by default. Fixed with `scripts/restore-prep.sql` (now an invariant).
+  · Not yet run against the live DB: needs the age public key, the Actions secrets and a
+  manual run. `supabase db dump` excludes the auth schema's structure but its data dump
+  includes auth.users; the restore test checks this.

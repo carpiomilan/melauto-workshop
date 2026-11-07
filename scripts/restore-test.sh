@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Restore test. Restores an encrypted nightly backup into a brand-new, empty local
+# Supabase (the same as restoring into a new project), checks that staff logins,
+# access rules and migration history came back, then throws the copy away.
+#
+# Needs: Docker running, the Supabase CLI, and age (brew install age).
+# Usage: scripts/restore-test.sh <backup .tar.gz.age file> <age private key file>
+#
+# Runs on separate ports (553xx) with project id "restore-test", so it never touches
+# the normal local dev stack or the live database.
+set -euo pipefail
+
+[ $# -eq 2 ] || { echo "Usage: $0 <backup.tar.gz.age> <age-key-file>" >&2; exit 2; }
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+BACKUP="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+KEY="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+WORK="$(mktemp -d)"
+DB_CONTAINER="supabase_db_restore-test"
+
+cleanup() {
+  (cd "$WORK/project" 2>/dev/null && supabase stop --no-backup >/dev/null 2>&1) || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+echo "1/5 Decrypting and unpacking..."
+mkdir -p "$WORK/dump" "$WORK/project"
+age -d -i "$KEY" "$BACKUP" | tar -xzf - -C "$WORK/dump"
+
+echo "2/5 Starting an empty Supabase (takes a minute)..."
+cd "$WORK/project"
+supabase init --yes >/dev/null
+sed -i.bak -E 's/^project_id = .*/project_id = "restore-test"/; s/= 543([0-9]{2})/= 553\1/' supabase/config.toml
+supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit >/dev/null
+
+echo "3/5 Restoring (Supabase's documented order)..."
+docker exec "$DB_CONTAINER" mkdir -p /tmp/restore
+docker cp "$WORK/dump/." "$DB_CONTAINER:/tmp/restore/"
+docker cp "$SCRIPT_DIR/restore-prep.sql" "$DB_CONTAINER:/tmp/restore/restore-prep.sql"
+docker exec "$DB_CONTAINER" psql -U postgres -d postgres -q --single-transaction -v ON_ERROR_STOP=1 \
+  -f /tmp/restore/restore-prep.sql \
+  -f /tmp/restore/roles.sql \
+  -f /tmp/restore/schema.sql \
+  -c 'SET session_replication_role = replica' \
+  -f /tmp/restore/data.sql
+docker exec "$DB_CONTAINER" psql -U postgres -d postgres -q --single-transaction -v ON_ERROR_STOP=1 \
+  -f /tmp/restore/history_schema.sql \
+  -f /tmp/restore/history_data.sql
+
+echo "4/5 Checking what came back..."
+RESULT="$(docker exec "$DB_CONTAINER" psql -U postgres -d postgres -tA -F '|' -c "
+  select
+    (select count(*) from auth.users),
+    (select count(*) from public.staff),
+    (select count(*) from public.staff s join auth.users u on u.id = s.id where s.role = 'admin' and s.active),
+    (select relrowsecurity from pg_class where oid = 'public.staff'::regclass),
+    (select count(*) from pg_policy where polrelid = 'public.staff'::regclass),
+    has_table_privilege('anon', 'public.staff', 'select'),
+    has_table_privilege('authenticated', 'public.staff', 'truncate'),
+    (select count(*) from supabase_migrations.schema_migrations)")"
+IFS='|' read -r USERS STAFF ADMINS RLS POLICIES ANON_SELECT AUTH_TRUNCATE MIGRATIONS <<<"$RESULT"
+
+echo "    login accounts:       $USERS"
+echo "    staff rows:           $STAFF"
+echo "    active admins:        $ADMINS"
+echo "    RLS on staff:         $RLS"
+echo "    staff policies:       $POLICIES"
+echo "    anon can read staff:  $ANON_SELECT"
+echo "    can truncate staff:   $AUTH_TRUNCATE"
+echo "    migrations recorded:  $MIGRATIONS"
+
+ok=true
+[ "$USERS" -ge 1 ] || ok=false
+[ "$STAFF" -ge 1 ] || ok=false
+[ "$ADMINS" -ge 1 ] || ok=false
+[ "$RLS" = "t" ] || ok=false
+[ "$POLICIES" -eq 4 ] || ok=false
+[ "$ANON_SELECT" = "f" ] || ok=false
+[ "$AUTH_TRUNCATE" = "f" ] || ok=false
+[ "$MIGRATIONS" -ge 1 ] || ok=false
+
+echo "5/5 Cleaning up the test copy..."
+if $ok; then
+  echo "RESTORE TEST PASSED"
+else
+  echo "RESTORE TEST FAILED" >&2
+  exit 1
+fi
