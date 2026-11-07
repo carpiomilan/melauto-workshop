@@ -81,6 +81,14 @@ go through migration files in git plus the Supabase CLI, never live edits. The
 user's personal `supabase` server (from `~/.mcp.json`) is disabled for this folder via
 `.claude/settings.local.json`. Never re-enable it here.
 
+**Vercel: NOT the personal account.** As of 2026-11-07, both the Vercel CLI and the
+Vercel MCP plugin on this machine are logged into the user's **personal** account
+(`cupenhagen`, team "cupenhagen's projects"). **Never create projects, deploy, or set
+env vars through either one for this project.** B1a's Vercel step is blocked until
+the user sets up a business Vercel account or team and a scoped connection exists.
+Until then, scaffold and run locally only. Note that Vercel's Hobby plan is for
+non-commercial use, so a business app likely needs Pro. Check current terms.
+
 **Stack (decided):** Supabase (Postgres, auth, storage) + Next.js on Vercel.
 Twilio or similar for SMS. Responsive web, no native app.
 
@@ -156,8 +164,9 @@ that in §6 so the next Claude session reviews the diff.
   Vercel CLI 64.7 and Supabase CLI 2.75 are installed.
 
 ### Next — build track (agents, in order, fake data only)
-- **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, Vercel
-  deploy, folder structure. The user creates the Supabase and Vercel accounts first.
+- **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, folder
+  structure, running locally. **The Vercel deploy part is blocked** until the business
+  Vercel account exists (see §3). Never deploy to the personal account.
 - **B1b. Auth, roles and RLS** `[Opus / high]`: login, staff roles, and RLS policies on
   every table.
 - **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
