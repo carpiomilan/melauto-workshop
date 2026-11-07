@@ -27,6 +27,18 @@ the previous agent. Follow §1 and §2 exactly.
 4. If it's a git repo, commit code and this file together.
    Message: what changed and why, one line.
 
+**Model and effort check (before starting each task):**
+Every build step in §5 is tagged `[model / effort]`. Compare that tag with the model
+and effort you're running on. If they don't match:
+- Running lighter than the tag (e.g. Sonnet on an Opus task): finish or commit
+  whatever is in progress, do the end-of-task steps, then stop and say in one line:
+  "Next is <step>, tagged <model / effort>. Switch, then say 'continue'." Don't start it.
+- Running heavier than the tag: carry on, but mention once that a lighter setting
+  would do and save usage.
+- You can't tell your own effort level: say what the tag is and ask.
+- Non-Claude agents: treat Opus-tagged steps as Claude-only (see "Who owns what" in §3).
+  Don't start them.
+
 **If you are about to hit a usage limit:** stop at a clean point, do the end-of-task
 steps above, and write exactly where you stopped in §5 Now. A half-finished task with
 an accurate note is fine. A half-finished task with a stale note is not.
@@ -130,18 +142,24 @@ that in §6 so the next Claude session reviews the diff.
   with step B1.
 
 ### Next — build track (agents, in order, fake data only)
-- **B1. Scaffold:** Next.js + Supabase, auth and roles, Vercel deploy. Backups (PITR
-  plus a scheduled `pg_dump`) and one tested restore. No dependencies.
-- **B2. Draft schema** from the vendor import schema (`docs/ws-analysis.md` appendix)
-  as migrations, marked DRAFT. Skip marine, trailer, multi-engine and sales fields.
-  Seed with fake data. Expect changes once the export lands.
-- **B3. Booking diary and job card prototype** on seed data. Show it to staff early.
-  The diary is the biggest adoption risk, so get feedback before polishing.
-- **B4. Search** (rego, phone) and **new-invoice GST maths.** These don't depend on the
-  accountant.
-- **B5. Xero sync against the Xero Demo Company.** Account codes go in a settings
-  table (product type → account) so the accountant's answers are data changes, not
-  code changes. Scope is invoices, contacts and customer payments.
+- **B1a. Scaffold** `[Sonnet / medium]`: Next.js app, Supabase project wiring, Vercel
+  deploy, folder structure. The user creates the Supabase and Vercel accounts first.
+- **B1b. Auth, roles and RLS** `[Opus / high]`: login, staff roles, and RLS policies on
+  every table.
+- **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
+  tested restore. PITR (paid) is turned on before real data goes in, not needed for
+  the fake-data phase.
+- **B2. Draft schema** `[Opus / high]`, from the vendor import schema
+  (`docs/ws-analysis.md` appendix) as migrations, marked DRAFT. Skip marine, trailer,
+  multi-engine and sales fields. Seed with fake data. Expect changes once the export lands.
+- **B3. Booking diary and job card prototype** `[Sonnet / medium]` on seed data. Show
+  it to staff early. The diary is the biggest adoption risk, so get feedback before
+  polishing.
+- **B4a. Search** (rego, phone) `[Sonnet / medium]`.
+- **B4b. New-invoice GST maths** `[Opus / high]`. Doesn't depend on the accountant.
+- **B5. Xero sync against the Xero Demo Company** `[Opus / high]`. Account codes go in
+  a settings table (product type → account) so the accountant's answers are data
+  changes, not code changes. Scope is invoices, contacts and customer payments.
 
 ### Blocked — waits on real data or answers
 | Item | Waiting on |
