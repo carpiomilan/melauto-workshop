@@ -160,11 +160,9 @@ that in §6 so the next Claude session reviews the diff.
 
 ### Now
 - **B1a done.** Next up is **B1b (auth, roles, RLS)** `[Opus / high]`.
-- **User action before B1b:** paste the publishable key (Supabase dashboard → Project
-  Settings → API Keys, `sb_publishable_...`) into `.env.local` and into the Vercel
-  project env (Production + Preview) as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, plus
-  `NEXT_PUBLIC_SUPABASE_URL`. Neither is set in Vercel yet. The deployed placeholder
-  page doesn't call Supabase, so nothing is broken meanwhile.
+- Supabase URL + publishable key are set in `.env.local` and in Vercel (Production +
+  Preview, all branches). The live production build predates them; the next deploy
+  picks them up.
 - `npm install` reported 8 moderate audit findings from the scaffold. Not fixed (no
   `--force`). Review at B1b.
 
