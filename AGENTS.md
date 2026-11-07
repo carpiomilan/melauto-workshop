@@ -121,7 +121,10 @@ Link to them.
   schedule and one tested restore.
 - **Every restore runs `scripts/restore-prep.sql` on the target first.** pg_dump replays
   only the grants a table has, not our revokes, so restoring onto Supabase's default
-  privileges reopens tables to anon (caught by the restore test).
+  privileges reopens tables to anon (caught by the restore test). Also drop
+  `GRANT SET ON PARAMETER` lines from `roles.sql` (Supabase platform grants; only
+  Supabase can issue them) and restore onto the same auth/storage versions as the
+  source (`scripts/restore-test.sh` does both).
 - **Supabase defaults are fail-closed:** auto-expose new tables is OFF and auto-RLS is
   ON. Every migration that creates a table must explicitly `GRANT` the access it needs
   and add RLS policies, or the table stays unreachable. That's intended. Never fix it
@@ -196,12 +199,8 @@ that in §6 so the next Claude session reviews the diff.
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
-- **B1c: backups live, one step left.** First live run 2026-11-07 succeeded (all checks,
-  `db/2026/11/backup-20261107T125349Z.tar.gz.age`). Secrets set, cron last edited by
-  `carpiomilan` (failure emails go to the business). **Left:** the real restore test:
-  user downloads the newest backup from R2 and runs `scripts/restore-test.sh <file>
-  ~/Desktop/melautocare-backup-key.txt`, then deletes the key file. Then B1c is done and
-  next is **B2 (draft schema)**.
+- **B1 is done (B1a, B1b, B1c).** Backups run nightly and the restore test passed on a
+  real backup 2026-11-08. Next is **B2 (draft schema)** `[Opus / high]`.
 - **B1c storage: Cloudflare R2, set up by the user 2026-11-07.** Endpoint
   `https://cce50afc4a875fa1a2a00360052f648c.r2.cloudflarestorage.com` (not secret).
   Access key + secret live in the business password manager only. Setup per
@@ -291,6 +290,7 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — B1c done: first live backup ran green, restore test passed on it.
 - 2026-11-07 — B1c (local): nightly backup workflow, dump script with sanity checks,
   restore test passing end to end on the local stack, `docs/backups.md`.
 - 2026-11-07 — Fixed "sign-in does nothing" on production: functions moved to `syd1`,
@@ -359,3 +359,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   · Not yet run against the live DB: needs the age public key, the Actions secrets and a
   manual run. `supabase db dump` excludes the auth schema's structure but its data dump
   includes auth.users; the restore test checks this.
+- 2026-11-08 · Claude Code / Opus 5.5 · Real restore test: failed twice, then passed.
+  (1) live `roles.sql` has `GRANT SET ON PARAMETER log_min_messages TO
+  supabase_realtime_admin`, which only Supabase can issue → filtered at restore.
+  (2) live auth (v2.197.0) and storage (v1.89.13) are newer than CLI 2.75's images, so
+  data referenced missing tables → the script now pins `.temp/gotrue-version` and
+  `.temp/storage-version` from live. · The private backup key was used on this Mac for
+  the test; the user should delete `~/Desktop/melautocare-backup-key.txt` afterwards.

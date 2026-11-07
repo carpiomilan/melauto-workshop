@@ -82,6 +82,13 @@ the Mac and never touches the live database.
 If the key file is no longer on the Mac, paste it from the password manager into a new
 file, run the test, then delete the file.
 
+The test reads the live project's auth and storage versions (from `.env.local`) and
+starts the throwaway copy on the same versions, because a backup from a newer live
+project won't load into older ones. The first run after Supabase upgrades live
+downloads new images, so it can take 10+ minutes.
+
+First passed against a real backup on 2026-11-08 (`backup-20261107T125349Z`).
+
 ## When a "Run failed" email arrives
 
 1. Open the link in the email. The red step says what broke.
@@ -105,9 +112,12 @@ Only if the live database is lost or badly damaged. Get the developer if possibl
    visitors access to staff data. The restore test caught exactly that.
 3. Download and decrypt the backup:
    `age -d -i <key file> <backup>.tar.gz.age | tar -xzf - -C <empty folder>`
-4. Restore in this order with `psql` (Supabase's documented method): `roles.sql`,
+4. Remove the `GRANT SET ON PARAMETER ...` lines from `roles.sql`. Those are Supabase
+   platform grants that every new project already has, and only Supabase can issue
+   them, so they make the restore fail.
+5. Restore in this order with `psql` (Supabase's documented method): `roles.sql`,
    `schema.sql`, then `SET session_replication_role = replica`, then `data.sql`, then
    `history_schema.sql` and `history_data.sql`. `scripts/restore-test.sh` shows the
    exact commands.
-5. Point the app at the new project (Vercel env vars `NEXT_PUBLIC_SUPABASE_URL` and
+6. Point the app at the new project (Vercel env vars `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) and redeploy.

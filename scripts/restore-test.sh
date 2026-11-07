@@ -27,10 +27,33 @@ echo "1/5 Decrypting and unpacking..."
 mkdir -p "$WORK/dump" "$WORK/project"
 age -d -i "$KEY" "$BACKUP" | tar -xzf - -C "$WORK/dump"
 
+# Platform-managed parameter grants (e.g. GRANT SET ON PARAMETER log_min_messages TO
+# supabase_realtime_admin) already exist on every Supabase project and only Supabase's
+# superuser may issue them, so restoring them fails. Skip them; the backup stays as-is.
+grep -v '^GRANT SET ON PARAMETER' "$WORK/dump/roles.sql" > "$WORK/dump/roles.restore.sql" || true
+
 echo "2/5 Starting an empty Supabase (takes a minute)..."
 cd "$WORK/project"
 supabase init --yes >/dev/null
 sed -i.bak -E 's/^project_id = .*/project_id = "restore-test"/; s/= 543([0-9]{2})/= 553\1/' supabase/config.toml
+
+# Run the same auth and storage versions as the live project. Their schemas change
+# between versions, and a backup from a newer live project won't load into older ones
+# (e.g. auth.custom_oauth_providers). A real restore into a new project gets current
+# versions too, so this keeps the test honest. Uses the public URL + publishable key.
+ENV_FILE="$SCRIPT_DIR/../.env.local"
+if [ -f "$ENV_FILE" ]; then
+  LIVE_URL="$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' "$ENV_FILE" | cut -d= -f2-)"
+  LIVE_KEY="$(grep -E '^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=' "$ENV_FILE" | cut -d= -f2-)"
+  mkdir -p supabase/.temp
+  AUTH_V="$(curl -fsS -H "apikey: $LIVE_KEY" "$LIVE_URL/auth/v1/health" | sed -E 's/.*"version":"([^"]+)".*/\1/')"
+  STORAGE_V="$(curl -fsS -H "apikey: $LIVE_KEY" "$LIVE_URL/storage/v1/version")"
+  echo "$AUTH_V" > supabase/.temp/gotrue-version
+  echo "v${STORAGE_V#v}" > supabase/.temp/storage-version
+  echo "    matching live: auth $AUTH_V, storage v${STORAGE_V#v}"
+else
+  echo "    WARNING: no .env.local, so using the CLI's default versions (may not match live)"
+fi
 supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,mailpit >/dev/null
 
 echo "3/5 Restoring (Supabase's documented order)..."
@@ -39,7 +62,7 @@ docker cp "$WORK/dump/." "$DB_CONTAINER:/tmp/restore/"
 docker cp "$SCRIPT_DIR/restore-prep.sql" "$DB_CONTAINER:/tmp/restore/restore-prep.sql"
 docker exec "$DB_CONTAINER" psql -U postgres -d postgres -q --single-transaction -v ON_ERROR_STOP=1 \
   -f /tmp/restore/restore-prep.sql \
-  -f /tmp/restore/roles.sql \
+  -f /tmp/restore/roles.restore.sql \
   -f /tmp/restore/schema.sql \
   -c 'SET session_replication_role = replica' \
   -f /tmp/restore/data.sql
