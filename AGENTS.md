@@ -93,6 +93,11 @@ non-commercial use, so a business app likely needs Pro. Check current terms.
 melautocare.com.au (the business's own site, so fine to use). Pull them into one theme
 file at the start of B3, not before. The current UI is a deliberate placeholder.
 
+**GitHub: NOT the personal account.** `gh` on this machine is logged in as the user's
+personal account `Cupenhagen`. Never create a repo, push, or set secrets for this
+project through it. The repo belongs in a business-owned GitHub account (business
+email), added to `gh` as a second account and selected with `gh auth switch`.
+
 **Stack (decided):** Supabase (Postgres, auth, storage) + Next.js on Vercel.
 Twilio or similar for SMS. Responsive web, no native app.
 
