@@ -197,8 +197,7 @@ that in §6 so the next Claude session reviews the diff.
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
   signed-out visitors redirect to `/login`). Next is **B1c (backups)** `[Opus / high]`.
 - **B1c built and tested locally; waiting on the user** for `docs/backups.md` setup:
-  (1) `age-keygen`, send the public key → agent replaces `AGE_RECIPIENT` in
-  `.github/workflows/backup.yml`; (2) three Actions secrets via the browser as
+  (1) done: age public key is in `.github/workflows/backup.yml`; (2) three Actions secrets via the browser as
   `carpiomilan`; (3) `carpiomilan` edits the cron line (failure emails go to the last
   editor); (4) manual run; (5) real restore test with `scripts/restore-test.sh`. The
   user pushes (agent `git push` is blocked by the permission classifier).

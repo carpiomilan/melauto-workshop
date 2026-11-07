@@ -24,7 +24,7 @@ jobs:
       R2_BUCKET: melautocare-db-backups
       # Public half of the backup key (safe to publish). The private half lives only
       # in the business password manager and is needed to read any backup.
-      AGE_RECIPIENT: REPLACE_WITH_AGE_PUBLIC_KEY
+      AGE_RECIPIENT: age1atlqmts3mmwq230n2y5z9dxpnpgmha3n9unpqr2dsvche45xudlqxn7t6p
     steps:
       - name: Check the encryption key is set
         run: |
