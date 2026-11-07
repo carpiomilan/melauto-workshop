@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { SubmitButton } from "../submit-button";
 import { login } from "./actions";
 
 // searchParams is request-time data, so it renders inside Suspense (Cache Components).
@@ -40,7 +41,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <Suspense>
           <LoginError searchParams={searchParams} />
         </Suspense>
-        <button className="rounded bg-black px-3 py-2 text-white">Sign in</button>
+        <SubmitButton pendingText="Signing in…" className="rounded bg-black px-3 py-2 text-white">
+          Sign in
+        </SubmitButton>
       </form>
     </main>
   );

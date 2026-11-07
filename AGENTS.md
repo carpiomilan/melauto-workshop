@@ -152,6 +152,9 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Develop against the local Supabase stack (Docker), test RLS with pgTAP (`supabase test db`) | Remote MCP is read-only by design; local is where migrations are proven |
 | 2026-11-07 | Accept the 8 moderate npm audit findings (minimatch ReDoS via `eslint-config-next`, dev-only) | npm's "fix" downgrades to Next 15's config. Recheck when eslint-config-next updates. |
 
+| 2026-11-07 | Vercel functions pinned to `syd1` (`vercel.json`) | DB is in Sydney; default `iad1` put every auth/DB call across the Pacific (failed sign-in 1.2 s → 0.26 s warm) |
+| 2026-11-07 | Form submit buttons use `app/submit-button.tsx` (disabled + pending text) | Without feedback, repeat clicks cancelled the sign-in redirect, so it looked broken |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -249,6 +252,8 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-07 — Fixed "sign-in does nothing" on production: functions moved to `syd1`,
+  pending state on submit buttons.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -301,3 +306,8 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   checked via MCP: RLS on, 4 policies, anon has no table or function access,
   authenticated has no TRUNCATE. · The read-only MCP user bypasses RLS, so its counts
   are real. Pooler host is `aws-0-ap-southeast-2`.
+- 2026-11-07 · Claude Code / Opus 5.5 · User reported sign-in "not working". Supabase
+  auth logs showed 7 successful logins in 10 s: the sign-ins worked, but repeat clicks on
+  a slow, feedback-less button kept cancelling the redirect. Functions were in `iad1`
+  against a Sydney DB. Fixed with `syd1` + pending button. · Vercel Hobby runtime logs
+  return nothing useful here; use Supabase `query_logs` (auth_logs) to debug auth.

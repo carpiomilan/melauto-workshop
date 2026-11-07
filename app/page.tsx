@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "./login/actions";
+import { SubmitButton } from "./submit-button";
 
 // Reads cookies, so it renders inside Suspense (Cache Components).
 async function Me() {
@@ -33,7 +34,9 @@ export default function Home() {
         <Me />
       </Suspense>
       <form action={logout}>
-        <button className="rounded border px-3 py-2">Sign out</button>
+        <SubmitButton pendingText="Signing out…" className="rounded border px-3 py-2">
+          Sign out
+        </SubmitButton>
       </form>
     </main>
   );
