@@ -34,7 +34,10 @@ counts only.
 | Products | Same paging |
 | History | Filtered by date range. Has two download buttons, very likely **history headers** and **history lines**, matching the import side (Vehicle History plus Vehicle History Items/Lines) |
 
-The file format wasn't confirmed, since nothing was clicked. It's probably CSV.
+**Every export here is emailed, not downloaded** (checked 2026-11-08): clicking a
+download icon opens "Export … To Email", asks for an address, and warns it can take up
+to an hour. File format still unconfirmed (probably CSV). History needs a date range and
+has two buttons (probably headers and lines).
 
 ### Actions → QuickBooks Export (`#/quickbooks_export`)
 
