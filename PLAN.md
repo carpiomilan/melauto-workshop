@@ -27,10 +27,19 @@ Do **not** design the schema first. The export shape decides it.
 
 ## 2. Data extraction — the critical path
 
-### Step 1: ask the vendor (do this first, this week)
+### Step 0: self-serve exports (found 2026-11-07, do this first)
 
-Raise a support ticket requesting a full data export: CSV or SQL, all entities, all
-history, including attachments. Reasons to do this before anything else:
+The account has built-in exports, so you don't need a ticket for the core data:
+Actions → Export (customers, vehicles, suppliers, products, history headers and lines)
+and Actions → QuickBooks Export (invoices, payments, credits, supplier invoices). Full
+details and the gaps are in `docs/ws-analysis.md` §2. Step 1 below now only covers what
+those exports miss.
+
+### Step 1: ask the vendor for the gaps
+
+Raise a support ticket for what the self-serve exports don't cover: bookings,
+inspections with photos, SMS history, and Xero IDs if they're missing. Reasons to ask
+rather than scrape:
 
 - It's free and takes one email.
 - Scraping a SaaS you're currently paying is usually a ToS breach. Avoid if a ticket works.

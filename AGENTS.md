@@ -64,7 +64,9 @@ clone for resale. Moving the business's data and daily workflow onto a system it
 Twilio or similar for SMS. Responsive web, no native app.
 
 **Details:** `PLAN.md` covers data extraction, MVP scope, traps, the Xero
-integration and open questions. Don't duplicate it here. Link to it.
+integration and open questions. `docs/ws-analysis.md` covers the current system's
+modules, data model, export options and full field schema. Don't duplicate them here.
+Link to them.
 
 ### Invariants — never break these
 
@@ -99,6 +101,10 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Xero v1: push invoices and contacts only, Custom Connection preferred | Bank feed handles reconciliation. Confirm with accountant. |
 | 2026-11-07 | Handover lives in the repo (this file + git), not Obsidian | Every tool can read it with no connector |
 | 2026-11-07 | Effort: medium for routine work, high for imports, GST, Xero, RLS and backups | Match effort to the cost of a mistake |
+| 2026-11-07 | Start our schema from the vendor's import schema (`docs/ws-analysis.md` appendix) | It's their real field set with constraints, so we don't have to guess |
+| 2026-11-07 | Use self-serve exports first, the vendor ticket for gaps, and the vendor's JSON API (not screen scraping) as a last resort | Exports cover the core. The API is far more reliable than DOM scraping. |
+| 2026-11-07 | Skip marine, trailer, multi-engine and vehicle-sales fields | Not this business. About 80 vehicle fields we don't need. |
+| 2026-11-07 | Migrate `xero_id` and sync status for invoices and customers | Needed to enforce "never re-push" and to match existing Xero contacts |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 
@@ -118,8 +124,11 @@ that in §6 so the next Claude session reviews the diff.
 - Nothing in progress. Planning documents written, waiting on the user's answers.
 
 ### Next
-1. User: request a full data export from Workshop Software (incl. attachments,
-   service reminder due dates, declined-work notes).
+1. User: run the self-serve exports into `exports/`. That's Actions → Export (all 5)
+   and Actions → QuickBooks Export (all types, full date range). Then ask the vendor
+   only for the gaps: bookings, inspections and photos, SMS history, and Xero IDs if
+   they're missing. See `docs/ws-analysis.md` §2.
+1b. User: decide what to do with the 178 open jobs (finalise, void, or migrate as closed).
 2. User: find the contract end date. It sets the real deadline.
 3. User: ask the accountant which Xero account codes and GST types to use, and how
    they reconcile.
@@ -132,6 +141,9 @@ that in §6 so the next Claude session reviews the diff.
 - 2026-11-07 — Created this file as the cross-agent handover.
 - 2026-11-07 — Initialised git. `.gitignore` excludes secrets and `exports/`, since
   real customer data must never be committed.
+- 2026-11-07 — Read-only analysis of the live account, written up in
+  `docs/ws-analysis.md`: self-serve exports, the data model, the vendor import schema,
+  Xero linkage, and 178 open jobs flagged.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -147,3 +159,8 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   when Claude's 5-hour limit runs out. Building starts in a few days.
 - 2026-11-07 · Claude Code / Opus 5.5 · Initialised git and added .gitignore. · Vendor
   exports go in `exports/`, which is gitignored. Never commit customer data.
+- 2026-11-07 · Claude Code / Opus 5.5 · Read-only analysis of the WS account via
+  Claude in Chrome (GET requests only, nothing clicked that changes data). · Enter the
+  app via the root URL, since deep links fail on a cold load. Job = invoice with a
+  status. The job card editor wasn't opened. Line-item structure comes from the import
+  schema.
