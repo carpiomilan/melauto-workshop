@@ -172,8 +172,11 @@ that in §6 so the next Claude session reviews the diff.
   (needs the DB password, which agents never handle):
   1. Supabase dashboard → Authentication → Sign In / Providers: turn **off** "Allow new
      users to sign up". Keep the Email provider on.
-  2. `supabase link --project-ref dyygxhytilbtwrzgnlep` then `supabase db push`
-     (both prompt for the DB password). Check `list_migrations` via the MCP afterwards.
+  2. Push with `supabase db push --db-url <session-pooler URL>` (dashboard → Connect →
+     Session pooler), password entered via a hidden prompt, `--dry-run` first. **Not
+     `supabase link`**: the CLI is logged in to the user's personal Supabase account,
+     which can't see this org, and re-logging the CLI would affect personal projects.
+     Check `list_migrations` via the MCP afterwards.
   3. Create the first admin: Authentication → Users → Add user (auto-confirm), then in
      the SQL editor: `insert into public.staff (id, full_name, role) select id, '<name>',
      'admin' from auth.users where email = '<email>';`
