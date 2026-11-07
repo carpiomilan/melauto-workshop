@@ -110,7 +110,9 @@ Link to them.
 - **Supabase defaults are fail-closed:** auto-expose new tables is OFF and auto-RLS is
   ON. Every migration that creates a table must explicitly `GRANT` the access it needs
   and add RLS policies, or the table stays unreachable. That's intended. Never fix it
-  by disabling RLS.
+  by disabling RLS. Start each table's grants with `revoke all ... from anon,
+  authenticated` (local stacks auto-grant ALL incl. TRUNCATE, which bypasses RLS), and
+  gate policies on `(select private.staff_role())`.
 
 ### Who owns what across agents
 
@@ -144,6 +146,12 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-07 | Deploy to a new Vercel team for the business, not the personal `cupenhagen` account | Hobby is for non-commercial use, and the business should own its hosting, same as the separate Supabase org |
 | 2026-11-07 | Deploy to the business's own Vercel account (business email), not a new team (supersedes the row above) | The account already exists and is separate from `cupenhagen`. Plan tier unconfirmed: Hobby terms may not allow commercial use, so the user should check. |
 
+| 2026-11-07 | Access gate is `public.staff` + `private.staff_role()`: an auth user with no active staff row sees nothing | One place decides who's staff; every table's RLS reuses the same function |
+| 2026-11-07 | Roles `admin` / `advisor` / `mechanic`, text + check (not enum). Assumed from WS admin sections, unconfirmed | Matches how WS splits users; a check constraint is a one-line change |
+| 2026-11-07 | Invite-only accounts: public sign-ups off; admin creates users in the Supabase dashboard; email + password login | Workshop staff only. Magic links are awkward on shared floor devices. |
+| 2026-11-07 | Develop against the local Supabase stack (Docker), test RLS with pgTAP (`supabase test db`) | Remote MCP is read-only by design; local is where migrations are proven |
+| 2026-11-07 | Accept the 8 moderate npm audit findings (minimatch ReDoS via `eslint-config-next`, dev-only) | npm's "fix" downgrades to Next 15's config. Recheck when eslint-config-next updates. |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -159,16 +167,24 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **B1a done.** Next up is **B1b (auth, roles, RLS)** `[Opus / high]`.
-- Supabase URL + publishable key are set in `.env.local` and in Vercel (Production +
-  Preview, all branches). The live production build predates them; the next deploy
-  picks them up.
-- `npm install` reported 8 moderate audit findings from the scaffold. Not fixed (no
-  `--force`). Review at B1b.
+- **B1b code done and tested locally; not yet on the remote project.** The migration
+  `supabase/migrations/20261107114139_staff_and_roles.sql` must be pushed by the user
+  (needs the DB password, which agents never handle):
+  1. Supabase dashboard → Authentication → Sign In / Providers: turn **off** "Allow new
+     users to sign up". Keep the Email provider on.
+  2. `supabase link --project-ref dyygxhytilbtwrzgnlep` then `supabase db push`
+     (both prompt for the DB password). Check `list_migrations` via the MCP afterwards.
+  3. Create the first admin: Authentication → Users → Add user (auto-confirm), then in
+     the SQL editor: `insert into public.staff (id, full_name, role) select id, '<name>',
+     'admin' from auth.users where email = '<email>';`
+  4. Then deploy (`vercel whoami` = `milan-3859` first). Until then production runs the
+     old placeholder with no login.
+- Local dev: `supabase start -x imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor`
+  then the `dev-local-supabase` config in `.claude/launch.json` (port 3001, reads local
+  keys from `supabase status`). Local test users are created by hand via the auth admin
+  API; nothing with a password is committed.
 
 ### Next — build track (agents, in order, fake data only)
-- **B1b. Auth, roles and RLS** `[Opus / high]`: login, staff roles, and RLS policies on
-  every table.
 - **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
   tested restore. PITR (paid) is turned on before real data goes in, not needed for
   the fake-data phase.
@@ -220,6 +236,10 @@ that in §6 so the next Claude session reviews the diff.
 - 2026-11-07 — B1a finished: `supabase/` initialised (not linked), `lib/supabase/`
   browser and server clients, `.env.example`, Vercel project `milan-3859/workshop`
   deployed (production: https://workshop-coral-five.vercel.app).
+- 2026-11-07 — B1b (local): `staff` table + roles + RLS, pgTAP test (12 checks), proxy
+  session refresh, `/login`, sign-out, home shows name/role. Verified by real sign-in
+  on the local stack (admin, non-staff, wrong password, sign-out, self-signup refused,
+  anon REST denied) and a clean `npm run build`.
 
 ### Blocked on the user
 - Vendor export, contract end date, accountant answers, open questions.
@@ -261,3 +281,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   (Vercel does that for a project's first deploy). `vercel link` wrote a
   `VERCEL_OIDC_TOKEN` into `.env.local` (gitignored) and appended `.vercel` to
   `.gitignore`. Supabase CLI is 2.75.0 (3.0.0 available, not upgraded).
+- 2026-11-07 · Claude Code / Opus 5.5 · B1b built and tested on the local stack. ·
+  Gotchas: (1) in `supabase/config.toml`, `[auth.email] enable_signup = false` disables
+  the whole email provider; only `[auth] enable_signup` should be false. (2) Next 16
+  Cache Components: request-time reads (cookies, searchParams) go inside `<Suspense>`,
+  and `lib/supabase/server.ts` calls `await connection()` because supabase-js reads the
+  clock. (3) The hidden Browser pane pauses animation frames, so streamed Suspense
+  content looks missing there; check the HTML instead. Remote push is the user's step.

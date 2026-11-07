@@ -1,9 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 // Server client for Server Components, Server Functions and Route Handlers.
 // Create one per request; never share it across requests.
 export async function createClient() {
+  // Supabase reads the clock (token expiry); Cache Components forbids that while
+  // prerendering, so mark everything after this as request-time.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(
