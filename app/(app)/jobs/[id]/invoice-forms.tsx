@@ -74,24 +74,24 @@ export function PaymentForm({ action, balance, today, refund = false }: { action
   );
 }
 
-/** Voids a fresh, unpaid invoice. Asks for a reason and confirms, because it's one way. */
-export function VoidForm({ action }: { action: Action }) {
+/** Voids a document (fresh unpaid invoice, or an open job card/quote/draft). One way, so it confirms. */
+export function VoidForm({ action, what = "invoice" }: { action: Action; what?: string }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return (
     <form
       key={state.n}
       action={formAction}
       onSubmit={(e) => {
-        if (!confirm("Void this invoice?\n\nIt stays on file marked VOID, owes nothing, and can't be un-voided.")) e.preventDefault();
+        if (!confirm(`Void this ${what}?\n\nIt stays on file marked VOID and can't be changed or un-voided.`)) e.preventDefault();
       }}
       className="grid gap-2 p-4 text-sm"
     >
       <Message state={state} />
       <label className="flex flex-col gap-1">Reason for voiding
-        <input name="void_reason" required maxLength={200} defaultValue={state.values?.void_reason ?? ""} placeholder="e.g. Raised against the wrong customer" className={field} />
+        <input name="void_reason" required maxLength={200} defaultValue={state.values?.void_reason ?? ""} placeholder={what === "invoice" ? "e.g. Raised against the wrong customer" : "e.g. Customer cancelled"} className={field} />
       </label>
       <div>
-        <SubmitButton pendingText="Voiding…" className="rounded border border-red-700 px-3 py-1.5 text-red-700 hover:bg-red-50">Void invoice</SubmitButton>
+        <SubmitButton pendingText="Voiding…" className="rounded border border-red-700 px-3 py-1.5 text-red-700 hover:bg-red-50">Void {what}</SubmitButton>
       </div>
     </form>
   );

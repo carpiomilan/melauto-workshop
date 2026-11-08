@@ -2,7 +2,7 @@
 -- Runs against the seeded local DB (supabase db reset). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c2', 'pgtap-vc-advisor@example.test'),
@@ -49,8 +49,20 @@ select throws_ok($$ update public.invoices set voided = true, void_reason = 'x' 
 insert into public.payments (invoice_id, amount, method) values ('e2000000-0000-4000-8000-00000000000b', 10, 'cash');
 select throws_ok($$ update public.invoices set voided = true, void_reason = 'x' where id = 'e2000000-0000-4000-8000-00000000000b' $$,
   'P0001', 'This invoice has payments. Use a credit note instead.', 'an invoice with payments cannot be voided');
-select throws_ok($$ update public.invoices set voided = true, void_reason = 'x' where id = 'd0000000-0000-4000-8000-000000000004' $$,
-  'P0001', 'Only a finalised invoice can be voided. Change the job card instead.', 'an open job card cannot be voided');
+-- Open job card (seed JC-1004): voided instead of deleted, as in WS (migration …105243).
+select throws_ok($$ update public.invoices set voided = true where id = 'd0000000-0000-4000-8000-000000000004' $$,
+  'P0001', 'Give a reason for voiding.', 'voiding an open job card needs a reason too');
+select lives_ok($$ update public.invoices set voided = true, void_reason = 'Customer cancelled' where id = 'd0000000-0000-4000-8000-000000000004' $$,
+  'an advisor can void an open job card');
+select is((select (voided_by, voided_at is not null, needs_xero_sync)::text from public.invoices where id = 'd0000000-0000-4000-8000-000000000004'),
+  '(00000000-0000-0000-0000-0000000000c2,t,f)', 'voided open job card: who and when recorded, not for Xero');
+select throws_ok($$ update public.invoices set description = 'changed' where id = 'd0000000-0000-4000-8000-000000000004' $$,
+  'P0001', null, 'a voided job card cannot be edited');
+select throws_ok($$ update public.invoices set voided = false where id = 'd0000000-0000-4000-8000-000000000004' $$,
+  'P0001', null, 'a voided job card cannot be un-voided');
+select throws_ok($$ insert into public.invoice_lines (invoice_id, line_no, description, quantity, unit_price, line_subtotal, line_gst, line_amount)
+                    values ('d0000000-0000-4000-8000-000000000004', 1, 'x', 1, 11, 10, 1, 11) $$,
+  'P0001', 'Lines on a finalised or voided document can''t be changed.', 'no lines on a voided job card');
 
 select lives_ok($$ update public.invoices set voided = true, void_reason = '  Wrong customer  ' where id = 'e2000000-0000-4000-8000-00000000000a' $$,
   'an advisor can void a fresh unpaid invoice');

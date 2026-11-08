@@ -205,7 +205,7 @@ export async function voidInvoice(id: string, prev: FormState, formData: FormDat
     .eq("voided", false)
     .select("id");
   if (error) return failed(prev, formData, dbMessage(error, "Couldn't void the invoice. Try again."));
-  if (data.length === 0) return failed(prev, formData, "This invoice is already voided. Reload to see it.");
+  if (data.length === 0) return failed(prev, formData, "This is already voided. Reload to see it.");
   revalidatePath(`/jobs/${id}`);
   revalidatePath("/jobs");
   revalidatePath("/dashboard");

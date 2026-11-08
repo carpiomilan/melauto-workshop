@@ -108,7 +108,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                 </a>
               )}
             </div>
-            {locked ? (
+            {locked || job.voided ? (
               <dl className="grid gap-2 p-4 sm:grid-cols-2">
                 <div><dt className="text-sm text-muted">Status</dt><dd>{STATUS_LABEL[job.job_status]}</dd></div>
                 <div><dt className="text-sm text-muted">Odometer</dt><dd>{job.odometer?.toLocaleString("en-AU") ?? "—"} km</dd></div>
@@ -140,7 +140,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                 line_subtotal: l.line_subtotal === null ? null : Number(l.line_subtotal),
                 line_gst: l.line_gst === null ? null : Number(l.line_gst),
               }))}
-              locked={locked}
+              locked={locked || job.voided}
               inc={inc}
               stored={locked ? { subtotal: Number(job.subtotal), gst: Number(job.gst), total: Number(job.total) } : null}
               addAction={addLine.bind(null, id)}
@@ -159,6 +159,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
         </div>
 
         <aside className="grid content-start gap-4">
+          {!locked && !job.voided && canTakeMoney && (
+            <section className={panel}>
+              <h2 className={head}>Void {job.doc_type === "quote" ? "quote" : isCredit ? "credit note" : "job card"}</h2>
+              <p className="px-4 pt-3 text-xs text-muted">Job cards aren&apos;t deleted. Voiding keeps it on file, marked VOID, and takes it off the open lists.</p>
+              <VoidForm action={voidInvoice.bind(null, id)} what={job.doc_type === "quote" ? "quote" : isCredit ? "credit note" : "job card"} />
+            </section>
+          )}
           {job.voided && (
             <section className={panel}>
               <h2 className={`${head} border-t-red-700`}>Voided</h2>
