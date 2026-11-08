@@ -274,9 +274,12 @@ that in §6 so the next Claude session reviews the diff.
   `updated_at`; on conflict the save is held, typed input kept, "Save mine anyway"
   offered). **Before deploying:** the user adds `SUPABASE_SECRET_KEY` (Supabase secret
   key, server-only, mark Sensitive) to Vercel Production + Preview; agents never see it.
-- **Supabase org upgraded to Pro (2026-11-08).** Still to switch on (user, dashboard):
-  leaked password protection (Pro-only, confirmed in Supabase docs) + min length 8, and
-  the PITR add-on. Verify via `get_advisors` (the leaked-password warning disappears).
+- **Supabase org on Pro (2026-11-08).** Leaked password protection ON (advisor warning gone).
+  PITR add-on enabled by the user; DB shows `archive_mode=on` (WAL archived), consistent
+  with PITR, but the add-on itself isn't visible to the read-only MCP: user to confirm the
+  "Point in time" tab under Database → Backups. If confirmed, all three go-live backup
+  invariants are met. **Remaining before the live data import:** Vercel Pro (Hobby is
+  non-commercial).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
   `run_in_terminal` so they type the password there. The chat's `!` prompt is a separate
   shell with no TTY: `PW` is empty there and each attempt is a failed login (3 today).
