@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { BUSINESS } from "@/lib/business";
 import { customerName, money, UUID } from "@/lib/format";
 import { requireStaff } from "@/lib/staff";
+import { todayISO } from "@/lib/time";
 import { PrintButton } from "./print-button";
 
 // A printable tax invoice, outside the app shell so it prints clean. Prints stored values
-// only (never recalculated), including imported WS invoices.
+// only (never recalculated), including imported WS invoices. An open job card prints as an
+// estimate and an open quote as a quote: not tax invoices, totals are the sum of the lines.
 
 const ddmmyyyy = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
 
@@ -30,13 +32,21 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  if (!inv || !inv.finalised_at) notFound(); // only finalised documents are tax invoices
+  if (!inv) notFound();
+  const open = !inv.finalised_at;
+  if (open && (inv.voided || inv.doc_type === "credit_note")) notFound(); // draft credit notes aren't for customers
 
   const lines = [...inv.invoice_lines].sort((a, b) => a.line_no - b.line_no);
   const c = inv.customers;
   const v = inv.vehicles;
   const isCredit = inv.doc_type === "credit_note";
-  const title = isCredit ? "Adjustment note" : "Tax invoice";
+  const title = open ? (inv.doc_type === "quote" ? "Quote" : "Estimate") : isCredit ? "Adjustment note" : "Tax invoice";
+  const number = open ? inv.job_card_number : inv.invoice_number;
+  // Open documents have no stored totals yet (finalise stores them): show the lines' sum.
+  const sum = (k: "line_subtotal" | "line_gst" | "line_amount") => lines.reduce((t, l) => t + Math.round(Number(l[k] ?? 0) * 100), 0) / 100;
+  const totals = open
+    ? { subtotal: sum("line_subtotal"), gst: sum("line_gst"), total: sum("line_amount"), discount: 0, rounding: 0 }
+    : { subtotal: inv.subtotal, gst: inv.gst, total: inv.total, discount: inv.discount_total, rounding: inv.rounding };
   // Credit note: the invoice it adjusts. Invoice: what credit notes took off it.
   const { data: related, error: relatedError } = isCredit
     ? await supabase.from("invoices").select("invoice_number, post_date, credit_applied").eq("id", inv.credit_note_for_id ?? "")
@@ -48,7 +58,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
   // ATO: when taxable and GST-free items are mixed, the invoice must show which are which.
   const isGstFree = (l: { line_gst: number | null; line_amount: number }) => Number(l.line_gst) === 0 && Number(l.line_amount) !== 0;
   const anyGstFree = lines.some(isGstFree);
-  const paidInFull = !isCredit && !inv.voided && Number(inv.total) > 0 && Number(inv.balance_due) === 0;
+  const paidInFull = !open && !isCredit && !inv.voided && Number(inv.total) > 0 && Number(inv.balance_due) === 0;
   const custAddress = c ? [c.address1, [c.suburb, c.state, c.postcode].filter(Boolean).join(" ")].filter(Boolean) : [];
 
   return (
@@ -57,7 +67,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
           header and footer; the 15mm padding above puts the margin back. */}
       <style>{"@page { size: A4; margin: 0; }"}</style>
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
-        <PrintButton title={`${title} ${inv.invoice_number} - ${BUSINESS.name}`} />
+        <PrintButton title={`${title} ${number} - ${BUSINESS.name}`} />
         <span className="text-muted">Use “Save as PDF” in the print dialog to email it.</span>
         {missing.length > 0 && (
           <p role="alert" className="w-full rounded border border-amber-300 bg-amber-50 p-2">
@@ -77,8 +87,8 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
         </div>
         <div className="text-right">
           <div className="text-2xl font-bold uppercase">{title}</div>
-          <div>No. <strong>{inv.invoice_number}</strong></div>
-          <div>Date {ddmmyyyy(inv.post_date)}</div>
+          <div>No. <strong>{number}</strong></div>
+          <div>Date {ddmmyyyy(open ? todayISO() : inv.post_date)}</div>
           {isCredit && related[0] && <div>For tax invoice {related[0].invoice_number} of {ddmmyyyy(related[0].post_date)}</div>}
           {inv.voided && <div className="mt-1 text-lg font-bold text-red-700">VOID</div>}
           {paidInFull && <div className="mt-1 inline-block rounded border-2 border-emerald-700 px-2 text-lg font-bold text-emerald-700">PAID</div>}
@@ -87,7 +97,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="mt-4 grid grid-cols-2 gap-4">
         <div>
-          <div className="text-xs font-bold uppercase text-muted">Bill to</div>
+          <div className="text-xs font-bold uppercase text-muted">{open ? "Customer" : "Bill to"}</div>
           <div className="font-bold">{customerName(c) || "Cash sale"}</div>
           {custAddress.map((l) => <div key={l}>{l}</div>)}
           {c?.abn && <div>ABN {c.abn}</div>}
@@ -134,16 +144,21 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
       </table>
 
       <div className="mt-4 ml-auto grid w-72 grid-cols-2 gap-1">
-        <span>Subtotal (ex GST)</span><span className="text-right">{money(inv.subtotal)}</span>
-        {Number(inv.discount_total) !== 0 && (<><span>Discount</span><span className="text-right">−{money(inv.discount_total)}</span></>)}
-        <span>GST</span><span className="text-right">{money(inv.gst)}</span>
-        {Number(inv.rounding) !== 0 && (<><span>Rounding</span><span className="text-right">{money(inv.rounding)}</span></>)}
+        <span>Subtotal (ex GST)</span><span className="text-right">{money(totals.subtotal)}</span>
+        {Number(totals.discount) !== 0 && (<><span>Discount</span><span className="text-right">−{money(totals.discount)}</span></>)}
+        <span>GST</span><span className="text-right">{money(totals.gst)}</span>
+        {Number(totals.rounding) !== 0 && (<><span>Rounding</span><span className="text-right">{money(totals.rounding)}</span></>)}
         <span className="border-t border-black pt-1 font-bold">{isCredit ? "Total credit" : "Total"} {inv.price_includes_tax ? "(inc GST)" : ""}</span>
-        <span className="border-t border-black pt-1 text-right font-bold">{money(inv.total)}</span>
-        {credited > 0 && (<><span>{isCredit ? "Taken off invoice" : "Credited"}</span><span className="text-right">{money(credited)}</span></>)}
-        <span>{isCredit ? "Refunded" : "Paid"}</span><span className="text-right">{money(paid)}</span>
-        <span className="font-bold">{isCredit ? "Refund owed" : "Balance due"}</span><span className="text-right font-bold">{money(inv.balance_due)}</span>
+        <span className="border-t border-black pt-1 text-right font-bold">{money(totals.total)}</span>
+        {!open && (
+          <>
+            {credited > 0 && (<><span>{isCredit ? "Taken off invoice" : "Credited"}</span><span className="text-right">{money(credited)}</span></>)}
+            <span>{isCredit ? "Refunded" : "Paid"}</span><span className="text-right">{money(paid)}</span>
+            <span className="font-bold">{isCredit ? "Refund owed" : "Balance due"}</span><span className="text-right font-bold">{money(inv.balance_due)}</span>
+          </>
+        )}
       </div>
+      {open && <p className="mt-4 font-bold">This is {inv.doc_type === "quote" ? "a quote" : "an estimate"}, not a tax invoice. A tax invoice is issued when the work is invoiced.</p>}
 
       {anyGstFree && <p className="mt-2 text-xs">* GST-free item</p>}
       {BUSINESS.paymentNote && <p className="mt-6 whitespace-pre-wrap">{BUSINESS.paymentNote}</p>}

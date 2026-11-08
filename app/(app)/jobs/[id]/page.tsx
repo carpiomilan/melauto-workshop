@@ -104,9 +104,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               {isCredit && parent.data && (
                 <Link href={`/jobs/${parent.data.id}`} className="text-sm font-normal text-accent hover:underline">for invoice {parent.data.invoice_number}</Link>
               )}
-              {locked && (
+              {(locked || (!job.voided && !isCredit)) && (
                 <a href={`/invoices/${id}/print`} target="_blank" className="ml-auto rounded bg-accent px-4 py-1.5 text-sm font-bold text-white hover:bg-accent-dark">
-                  🖨 Print {isCredit ? "credit note" : "invoice"}
+                  🖨 Print {locked ? (isCredit ? "credit note" : "invoice") : job.doc_type === "quote" ? "quote" : "estimate"}
                 </a>
               )}
             </div>

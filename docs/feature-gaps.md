@@ -1,0 +1,63 @@
+# Workshop Software features vs this app (as of 2026-11-09)
+
+Workshop Software (WS) has about 57 screens (`docs/ws-analysis.md` §3). The plan
+(`PLAN.md` §3) deliberately started with the four screens the counter uses every hour:
+diary, job card, invoice and search. Everything else waits until its absence hurts.
+`AGENTS.md` §4b rules out "full feature parity on day one". This list says what's left so
+the UAT with the user's dad can decide what's actually needed before cutover.
+
+The WS look was read in the user's Chrome (layout and palette, read-only). Its features
+weren't copied one by one. **Not built** doesn't mean "not planned". It means nobody has
+decided yet.
+
+## Built
+
+| WS feature | Here |
+|---|---|
+| Dashboard | `/dashboard` |
+| Booking diary (day, week) | `/diary`, drag to move and reassign, tablet drag |
+| Transaction Centre: jobs, quotes, bookings, invoices | `/jobs` tabs |
+| Job card: lines, status, notes, odometer, last visits | `/jobs/{id}` |
+| Invoicing: finalise, numbering, GST, payments, deposits, void, credit notes, quote → job card | `/jobs/{id}` |
+| Print / PDF: tax invoice, adjustment note, estimate (open job card), quote | `/invoices/{id}/print` |
+| Customers, vehicles, rego history, change owner, duplicate checks | `/customers`, `/vehicles` |
+| Search: rego, old rego, VIN, name, phone, email, number | header search |
+| Service-due list | `/vehicles?due=1` (a list to call from, no automatic reminders) |
+| Users (one login each, roles) | `/staff`, `/account` |
+| Xero (invoices, contacts, payments) | built, not connected yet (B5) |
+| Nightly backups | GitHub Actions to R2 |
+
+## Partly built
+
+| WS feature | What's missing |
+|---|---|
+| Products | List only: no add, edit, prices or price levels from the app |
+| Booking diary | No month view |
+| Emailing invoices / quotes | Print → Save as PDF → attach by hand; no email from the app |
+| Invoice details | Bank details, payment terms / due date, warranty wording, logo (parked for UAT) |
+| Analytics / reports | Dashboard counts only: no business reports, no customer statements |
+
+## Not built
+
+| WS feature | Notes |
+|---|---|
+| Two-way SMS, Communication Centre | Needs an SMS provider (Twilio or similar, in the stack plan) |
+| Reminders (service, rego, booking, quote follow-up) | Needs SMS/email first; the service-due list is the manual stopgap |
+| Inspections / DVI (templates, photos) | Phase 2 in the plan; photos weren't in any export |
+| Mechanics clock on / timesheets | |
+| Loan car diary, loan vehicles | Ask whether the shop uses them |
+| Suppliers, orders, supplier invoices | WS supplier invoices list is empty: bills aren't entered there |
+| Stock take, stock levels | Stock in WS may not be accurate (`PLAN.md` §4) |
+| Bundles / kits | Left out of B2 |
+| Price matrix, company lists, schedule | |
+| Public booking, customer portal, WorkshopWeb, video | |
+| Parts supplier links (Burson, Repco, Capricorn, …) | Ask which ones the shop actually uses |
+| Rego lookup, HaynesPro data, vehicle visuals | Paid data services |
+| Card payments (WorkshopPay, Stripe) | Payments are recorded, not taken |
+| Marketing (MailChimp, Podium, rewards) | |
+| MYOB / QuickBooks | Not used: the shop is on Xero |
+
+## Questions for UAT (one pass through WS with the user's dad)
+
+For each "Not built" row: used daily, sometimes, or never? Daily → before cutover.
+Sometimes → after cutover. Never → drop.
