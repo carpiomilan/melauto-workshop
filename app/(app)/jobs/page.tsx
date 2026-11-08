@@ -235,6 +235,8 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
                       <td className="whitespace-nowrap px-4 py-2 text-right">
                         {inv.voided ? (
                           <span className="text-xs text-muted">—</span>
+                        ) : owing && inv.doc_type === "credit_note" ? (
+                          <span className="text-xs font-bold text-amber-700">Refund due {money(inv.balance_due)}</span>
                         ) : owing ? (
                           <span className="font-bold text-red-700">{money(inv.balance_due)}</span>
                         ) : (

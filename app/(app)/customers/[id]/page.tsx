@@ -29,7 +29,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   for (const r of [c, vehicles, invoices]) if (r.error) throw r.error;
   if (!c.data) notFound();
   const cust = c.data;
-  const owing = invoices.data!.filter((i) => i.finalised_at && !i.voided).reduce((s, i) => s + Math.round(Number(i.balance_due) * 100), 0) / 100;
+  const owing = invoices.data!.filter((i) => i.doc_type === "invoice" && i.finalised_at && !i.voided).reduce((s, i) => s + Math.round(Number(i.balance_due) * 100), 0) / 100;
 
   return (
     <div className="grid gap-4">
@@ -88,7 +88,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                         )}
                       </td>
                       <td className="px-4 py-2 text-right">{i.voided ? "Voided" : money(i.total)}</td>
-                      <td className="px-4 py-2 text-right text-red-700">{i.finalised_at && !i.voided && Number(i.balance_due) > 0 ? `owes ${money(i.balance_due)}` : ""}</td>
+                      <td className="px-4 py-2 text-right text-red-700">{i.finalised_at && !i.voided && Number(i.balance_due) > 0 ? (i.doc_type === "credit_note" ? `refund due ${money(i.balance_due)}` : `owes ${money(i.balance_due)}`) : ""}</td>
                     </tr>
                   ))}
                 </tbody>

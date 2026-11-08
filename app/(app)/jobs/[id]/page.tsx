@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, deleteLine, deletePayment, finaliseJob, recordPayment, updateJob } from "../actions";
+import { addLine, createCreditNote, deleteLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
-import { FinaliseForm, PaymentForm } from "./invoice-forms";
+import { FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
 import { JobDetailsForm } from "./job-details-form";
 
@@ -43,10 +43,25 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
 
   const locked = job.finalised_at !== null;
   const isInvoice = job.doc_type === "invoice";
-  const payments = locked && isInvoice
-    ? await supabase.from("payments").select("id, paid_on, amount, method, reference").eq("invoice_id", id).order("paid_on").order("created_at")
-    : { data: [], error: null };
-  if (payments.error) throw payments.error;
+  const isCredit = job.doc_type === "credit_note";
+  const [payments, credits, parent] = await Promise.all([
+    locked && (isInvoice || isCredit)
+      ? supabase.from("payments").select("id, paid_on, amount, method, reference").eq("invoice_id", id).order("paid_on").order("created_at")
+      : { data: [], error: null },
+    isInvoice && locked
+      ? supabase.from("invoices").select("id, invoice_number, job_card_number, total, credit_applied, finalised_at").eq("credit_note_for_id", id).order("created_at")
+      : { data: [], error: null },
+    isCredit && job.credit_note_for_id
+      ? supabase.from("invoices").select("id, invoice_number").eq("id", job.credit_note_for_id).maybeSingle()
+      : { data: null, error: null },
+  ]);
+  for (const r of [payments, credits, parent]) if (r.error) throw r.error;
+  // Money: an invoice's paid part excludes what credit notes took off it; a credit note's
+  // refunded part excludes what it took off its invoice.
+  const credited = credits.data!.filter((cn) => cn.finalised_at).reduce((s, cn) => s + Number(cn.credit_applied), 0);
+  const settled = Number(job.total) - Number(job.balance_due) - (isCredit ? Number(job.credit_applied) : credited);
+  const voidable = locked && isInvoice && !job.voided && !job.imported_id && !job.xero_invoice_id
+    && Number(job.balance_due) === Number(job.total) && payments.data!.length === 0 && !credits.data!.some((cn) => cn.finalised_at);
   const lines = [...job.invoice_lines].sort((a, b) => a.line_no - b.line_no);
   const lineTotalCents = lines.reduce((s, l) => s + Math.round(Number(l.line_amount) * 100), 0);
   const c = job.customers;
@@ -58,7 +73,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
   const docTitle = job.doc_type === "quote"
     ? "Quote"
     : job.doc_type === "credit_note"
-      ? `Credit ${job.invoice_number ?? ""}`
+      ? (job.invoice_number ? `Credit note ${job.invoice_number}` : "Credit note (draft)")
       : job.invoice_number
         ? `Invoice ${job.invoice_number}`
         : "Job card";
@@ -84,9 +99,12 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               </span>
               {locked && <span className="rounded bg-ink px-2 text-sm font-normal text-white">Finalised {ddmmyyyy(job.post_date)}</span>}
               {job.voided && <span className="rounded bg-red-700 px-2 text-sm font-normal text-white">Voided</span>}
+              {isCredit && parent.data && (
+                <Link href={`/jobs/${parent.data.id}`} className="text-sm font-normal text-accent hover:underline">for invoice {parent.data.invoice_number}</Link>
+              )}
               {locked && (
                 <a href={`/invoices/${id}/print`} target="_blank" className="ml-auto rounded bg-accent px-4 py-1.5 text-sm font-bold text-white hover:bg-accent-dark">
-                  🖨 Print invoice
+                  🖨 Print {isCredit ? "credit note" : "invoice"}
                 </a>
               )}
             </div>
@@ -128,10 +146,10 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               addAction={addLine.bind(null, id)}
               removeAction={deleteLine.bind(null, id)}
             />
-            {!locked && isInvoice && !job.voided && (
+            {!locked && (isInvoice || isCredit) && !job.voided && (
               <div className="border-t border-line">
                 {canTakeMoney ? (
-                  <FinaliseForm action={finaliseJob.bind(null, id)} totalCents={lineTotalCents} totalLabel={money(lineTotalCents / 100)} />
+                  <FinaliseForm action={finaliseJob.bind(null, id)} totalCents={lineTotalCents} totalLabel={money(lineTotalCents / 100)} credit={isCredit} />
                 ) : (
                   <p className="p-4 text-sm text-muted">An advisor or admin finalises the invoice when the job is done.</p>
                 )}
@@ -141,18 +159,29 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
         </div>
 
         <aside className="grid content-start gap-4">
-          {locked && isInvoice && (
+          {job.voided && (
             <section className={panel}>
-              <h2 className={head}>Payments</h2>
+              <h2 className={`${head} border-t-red-700`}>Voided</h2>
+              <p className="p-4 text-sm">
+                {job.void_reason}
+                {job.voided_at && <span className="block text-muted">on {ddmmyyyy(job.voided_at.slice(0, 10))}</span>}
+              </p>
+            </section>
+          )}
+          {locked && (isInvoice || isCredit) && !job.voided && (
+            <section className={panel}>
+              <h2 className={head}>{isCredit ? "Refund" : "Payments"}</h2>
               <dl className="grid grid-cols-2 gap-1 px-4 pt-3 text-sm">
-                <dt className="text-muted">Total</dt><dd className="text-right">{money(job.total)}</dd>
-                <dt className="text-muted">Paid</dt><dd className="text-right">{money(Number(job.total) - Number(job.balance_due))}</dd>
-                <dt className="font-bold">Balance due</dt>
+                <dt className="text-muted">{isCredit ? "Credit total" : "Total"}</dt><dd className="text-right">{money(job.total)}</dd>
+                {isCredit && Number(job.credit_applied) > 0 && (<><dt className="text-muted">Taken off invoice</dt><dd className="text-right">{money(job.credit_applied)}</dd></>)}
+                {!isCredit && credited > 0 && (<><dt className="text-muted">Credited</dt><dd className="text-right">{money(credited)}</dd></>)}
+                <dt className="text-muted">{isCredit ? "Refunded" : "Paid"}</dt><dd className="text-right">{money(settled)}</dd>
+                <dt className="font-bold">{isCredit ? "Refund owed" : "Balance due"}</dt>
                 <dd className={`text-right font-bold ${Number(job.balance_due) > 0 ? "text-red-700" : "text-emerald-700"}`}>{money(job.balance_due)}</dd>
               </dl>
-              {payments.data.length > 0 && (
+              {payments.data!.length > 0 && (
                 <ul className="mt-2 border-t border-line text-sm">
-                  {payments.data.map((p) => (
+                  {payments.data!.map((p) => (
                     <li key={p.id} className="flex items-center gap-2 border-b border-line px-4 py-1.5 last:border-b-0">
                       <span>{ddmmyyyy(p.paid_on)}</span>
                       <span className="text-muted">{PAYMENT_METHODS.find(([m]) => m === p.method)?.[1] ?? p.method}{p.reference ? ` · ${p.reference}` : ""}</span>
@@ -166,10 +195,45 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                   ))}
                 </ul>
               )}
-              {Number(job.total) > Number(job.balance_due) && payments.data.length === 0 && (
+              {isInvoice && settled > 0 && payments.data!.length === 0 && (
                 <p className="px-4 pt-2 text-xs text-muted">Paid in Workshop Software before the move.</p>
               )}
-              {canTakeMoney && !job.voided && <PaymentForm action={recordPayment.bind(null, id)} balance={Number(job.balance_due).toFixed(2)} today={todayISO()} />}
+              {canTakeMoney && (!isCredit || Number(job.balance_due) > 0) && (
+                <PaymentForm action={recordPayment.bind(null, id)} balance={Number(job.balance_due).toFixed(2)} today={todayISO()} refund={isCredit} />
+              )}
+            </section>
+          )}
+          {locked && isInvoice && (credits.data!.length > 0 || (canTakeMoney && !job.voided)) && (
+            <section className={panel}>
+              <h2 className={head}>Credit notes{voidable ? " and void" : ""}</h2>
+              {credits.data!.length > 0 && (
+                <ul className="text-sm">
+                  {credits.data!.map((cn) => (
+                    <li key={cn.id} className="flex border-b border-line px-4 py-1.5">
+                      <Link href={`/jobs/${cn.id}`} className="text-accent hover:underline">
+                        {cn.finalised_at ? `Credit note ${cn.invoice_number}` : `Draft credit note ${cn.job_card_number ?? ""}`}
+                      </Link>
+                      <span className="ml-auto">{cn.finalised_at ? money(cn.total) : "not finalised"}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canTakeMoney && !job.voided && (
+                <>
+                  <form action={createCreditNote.bind(null, id)} className="px-4 pt-3 text-sm">
+                    <button className="rounded border border-accent px-3 py-1.5 text-accent hover:bg-teal-50">+ Credit note</button>
+                    <p className="mt-1 text-xs text-muted">Copies this invoice&apos;s lines. Remove what isn&apos;t being credited, then finalise it.</p>
+                  </form>
+                  {voidable ? (
+                    <VoidForm action={voidInvoice.bind(null, id)} />
+                  ) : (
+                    <p className="p-4 text-xs text-muted">
+                      {job.imported_id ? "Imported from Workshop Software (already in Xero), so it can't be voided here." : "Has payments or credits, so it can't be voided."}
+                      {" "}Use a credit note to correct it.
+                    </p>
+                  )}
+                </>
+              )}
             </section>
           )}
           <section className={panel}>

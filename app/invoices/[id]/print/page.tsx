@@ -35,13 +35,20 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
   const lines = [...inv.invoice_lines].sort((a, b) => a.line_no - b.line_no);
   const c = inv.customers;
   const v = inv.vehicles;
-  const title = inv.doc_type === "credit_note" ? "Adjustment note" : "Tax invoice";
+  const isCredit = inv.doc_type === "credit_note";
+  const title = isCredit ? "Adjustment note" : "Tax invoice";
+  // Credit note: the invoice it adjusts. Invoice: what credit notes took off it.
+  const { data: related, error: relatedError } = isCredit
+    ? await supabase.from("invoices").select("invoice_number, post_date, credit_applied").eq("id", inv.credit_note_for_id ?? "")
+    : await supabase.from("invoices").select("invoice_number, post_date, credit_applied").eq("credit_note_for_id", id).not("finalised_at", "is", null);
+  if (relatedError) throw relatedError;
+  const credited = isCredit ? Number(inv.credit_applied) : related.reduce((s, r) => s + Number(r.credit_applied), 0);
   const missing = (["abn", "address", "phone"] as const).filter((k) => !BUSINESS[k]);
-  const paid = Number(inv.total) - Number(inv.balance_due);
+  const paid = Number(inv.total) - Number(inv.balance_due) - credited;
   // ATO: when taxable and GST-free items are mixed, the invoice must show which are which.
   const isGstFree = (l: { line_gst: number | null; line_amount: number }) => Number(l.line_gst) === 0 && Number(l.line_amount) !== 0;
   const anyGstFree = lines.some(isGstFree);
-  const paidInFull = !inv.voided && Number(inv.total) > 0 && Number(inv.balance_due) === 0;
+  const paidInFull = !isCredit && !inv.voided && Number(inv.total) > 0 && Number(inv.balance_due) === 0;
   const custAddress = c ? [c.address1, [c.suburb, c.state, c.postcode].filter(Boolean).join(" ")].filter(Boolean) : [];
 
   return (
@@ -72,6 +79,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
           <div className="text-2xl font-bold uppercase">{title}</div>
           <div>No. <strong>{inv.invoice_number}</strong></div>
           <div>Date {ddmmyyyy(inv.post_date)}</div>
+          {isCredit && related[0] && <div>For tax invoice {related[0].invoice_number} of {ddmmyyyy(related[0].post_date)}</div>}
           {inv.voided && <div className="mt-1 text-lg font-bold text-red-700">VOID</div>}
           {paidInFull && <div className="mt-1 inline-block rounded border-2 border-emerald-700 px-2 text-lg font-bold text-emerald-700">PAID</div>}
         </div>
@@ -129,10 +137,11 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
         {Number(inv.discount_total) !== 0 && (<><span>Discount</span><span className="text-right">−{money(inv.discount_total)}</span></>)}
         <span>GST</span><span className="text-right">{money(inv.gst)}</span>
         {Number(inv.rounding) !== 0 && (<><span>Rounding</span><span className="text-right">{money(inv.rounding)}</span></>)}
-        <span className="border-t border-black pt-1 font-bold">Total {inv.price_includes_tax ? "(inc GST)" : ""}</span>
+        <span className="border-t border-black pt-1 font-bold">{isCredit ? "Total credit" : "Total"} {inv.price_includes_tax ? "(inc GST)" : ""}</span>
         <span className="border-t border-black pt-1 text-right font-bold">{money(inv.total)}</span>
-        <span>Paid</span><span className="text-right">{money(paid)}</span>
-        <span className="font-bold">Balance due</span><span className="text-right font-bold">{money(inv.balance_due)}</span>
+        {credited > 0 && (<><span>{isCredit ? "Taken off invoice" : "Credited"}</span><span className="text-right">{money(credited)}</span></>)}
+        <span>{isCredit ? "Refunded" : "Paid"}</span><span className="text-right">{money(paid)}</span>
+        <span className="font-bold">{isCredit ? "Refund owed" : "Balance due"}</span><span className="text-right font-bold">{money(inv.balance_due)}</span>
       </div>
 
       {anyGstFree && <p className="mt-2 text-xs">* GST-free item</p>}

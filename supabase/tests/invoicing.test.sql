@@ -84,7 +84,7 @@ values ('e0000000-0000-4000-8000-000000000005', 'invoice', 'c0000000-0000-4000-8
 select throws_ok($$ update public.invoices set finalised_at = now() where id = 'e0000000-0000-4000-8000-000000000005' $$,
   'P0001', 'Add at least one line before finalising.', 'a job card with no lines cannot be finalised');
 select throws_ok($$ update public.invoices set finalised_at = now() where id = 'd0000000-0000-4000-8000-000000000005' $$,
-  'P0001', 'Only a job card can be finalised, not a quote or credit note.', 'a quote cannot be finalised');
+  'P0001', 'A quote can''t be finalised. Turn it into a job card first.', 'a quote cannot be finalised');
 insert into public.invoices (id, doc_type, description) values ('e0000000-0000-4000-8000-000000000006', 'invoice', 'no customer');
 insert into public.invoice_lines (invoice_id, line_no, description, quantity, unit_price, line_subtotal, line_gst, line_amount)
 values ('e0000000-0000-4000-8000-000000000006', 1, 'Counter sale', 1, 11, 10, 1, 11);

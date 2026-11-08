@@ -191,3 +191,68 @@ export async function deletePayment(invoiceId: string, paymentId: string) {
   revalidatePath(`/jobs/${invoiceId}`);
   revalidatePath("/jobs");
 }
+
+/** Voids a fresh, unpaid invoice made in this app. The database decides if it's allowed. */
+export async function voidInvoice(id: string, prev: FormState, formData: FormData): Promise<FormState> {
+  if (!UUID.test(id)) throw new Error("Bad invoice");
+  const reason = text(formData, "void_reason");
+  if (!reason) return failed(prev, formData, "Give a reason for voiding.");
+  const supabase = await staffClient();
+  const { data, error } = await supabase
+    .from("invoices")
+    .update({ voided: true, void_reason: reason.slice(0, 200) })
+    .eq("id", id)
+    .eq("voided", false)
+    .select("id");
+  if (error) return failed(prev, formData, dbMessage(error, "Couldn't void the invoice. Try again."));
+  if (data.length === 0) return failed(prev, formData, "This invoice is already voided. Reload to see it.");
+  revalidatePath(`/jobs/${id}`);
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  redirect(`/jobs/${id}`);
+}
+
+/**
+ * Starts a credit note (adjustment note) for a finalised invoice, copying its lines with
+ * their stored amounts. Staff remove what isn't being credited, or add a goodwill line,
+ * then finalise it.
+ */
+export async function createCreditNote(invoiceId: string) {
+  if (!UUID.test(invoiceId)) throw new Error("Bad invoice");
+  const { supabase, staff } = await requireStaff();
+  if (staff?.role !== "admin" && staff?.role !== "advisor") throw new Error("Only advisors and admins can issue credit notes.");
+  const { data: inv, error } = await supabase
+    .from("invoices")
+    .select("doc_type, invoice_number, customer_id, vehicle_id, price_includes_tax, finalised_at, voided, invoice_lines(*)")
+    .eq("id", invoiceId)
+    .single();
+  if (error) throw error;
+  if (inv.doc_type !== "invoice" || !inv.finalised_at || inv.voided) throw new Error("Only a finalised invoice that isn't voided can be credited.");
+
+  const { data: cn, error: insertError } = await supabase
+    .from("invoices")
+    .insert({
+      doc_type: "credit_note",
+      credit_note_for_id: invoiceId,
+      customer_id: inv.customer_id,
+      vehicle_id: inv.vehicle_id,
+      price_includes_tax: inv.price_includes_tax,
+      description: `Credit for invoice ${inv.invoice_number}`,
+    })
+    .select("id")
+    .single();
+  if (insertError) throw insertError;
+  const lines = [...inv.invoice_lines].sort((a, b) => a.line_no - b.line_no);
+  if (lines.length) {
+    const { error: linesError } = await supabase.from("invoice_lines").insert(
+      lines.map((l, i) => ({
+        invoice_id: cn.id, line_no: i + 1, product_id: l.product_id, line_type: l.line_type, item_code: l.item_code,
+        description: l.description, quantity: l.quantity, unit_price: l.unit_price, unit_gst: l.unit_gst,
+        line_subtotal: l.line_subtotal, line_gst: l.line_gst, line_amount: l.line_amount,
+      })),
+    );
+    if (linesError) throw linesError;
+  }
+  revalidatePath(`/jobs/${invoiceId}`);
+  redirect(`/jobs/${cn.id}`);
+}

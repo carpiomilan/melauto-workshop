@@ -72,8 +72,12 @@ select throws_ok($$ update public.invoice_lines set line_amount = 1
   'P0001', null, 'cannot change a line on a finalised invoice');
 select throws_ok($$ delete from public.invoice_lines where invoice_id = 'd0000000-0000-4000-8000-000000000001' $$,
   'P0001', null, 'cannot delete lines from a finalised invoice');
+-- Voiding by staff has its own rules (void_credit.test.sql); here, as the importer would,
+-- just to show voiding is one way.
+select set_config('role', 'postgres', true);
 select lives_ok($$ update public.invoices set voided = true where invoice_number = 'TEST-1003' $$,
-  'a finalised invoice can be voided');
+  'a finalised invoice can be voided (importer path)');
+select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1');  -- admin
 select throws_ok($$ update public.invoices set voided = false where invoice_number = 'TEST-1003' $$,
   'P0001', null, 'voiding is one way');
 select lives_ok($$ insert into public.invoice_lines (invoice_id, line_no, line_type, description, quantity, unit_price, unit_gst, line_amount)

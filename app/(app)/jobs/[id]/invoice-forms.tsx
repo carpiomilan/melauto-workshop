@@ -18,13 +18,14 @@ function Message({ state }: { state: FormState }) {
 }
 
 /** Turns the job card into a tax invoice. Asks once, because it can't be undone. */
-export function FinaliseForm({ action, totalCents, totalLabel }: { action: Action; totalCents: number; totalLabel: string }) {
+export function FinaliseForm({ action, totalCents, totalLabel, credit = false }: { action: Action; totalCents: number; totalLabel: string; credit?: boolean }) {
+  const what = credit ? "credit note" : "invoice";
   const [state, formAction] = useActionState(action, initialFormState);
   return (
     <form
       action={formAction}
       onSubmit={(e) => {
-        if (!confirm(`Finalise this invoice for ${totalLabel}?\n\nIt gets an invoice number and can't be changed afterwards.`)) e.preventDefault();
+        if (!confirm(`Finalise this ${what} for ${totalLabel}?\n\nIt gets a number and can't be changed afterwards.`)) e.preventDefault();
       }}
       className="grid gap-2 p-4"
     >
@@ -32,7 +33,7 @@ export function FinaliseForm({ action, totalCents, totalLabel }: { action: Actio
       <Message state={state} />
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pendingText="Finalising…" className="rounded bg-accent px-4 py-1.5 font-bold text-white hover:bg-accent-dark">
-          Finalise invoice ({totalLabel})
+          Finalise {what} ({totalLabel})
         </SubmitButton>
         <span className="text-sm text-muted">Totals, invoice number and today&apos;s date are set when you finalise.</span>
       </div>
@@ -41,7 +42,7 @@ export function FinaliseForm({ action, totalCents, totalLabel }: { action: Actio
 }
 
 /** Records a payment. Defaults to paying off the balance today. */
-export function PaymentForm({ action, balance, today }: { action: Action; balance: string; today: string }) {
+export function PaymentForm({ action, balance, today, refund = false }: { action: Action; balance: string; today: string; refund?: boolean }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const v = state.values ?? {};
   return (
@@ -64,8 +65,33 @@ export function PaymentForm({ action, balance, today }: { action: Action; balanc
         </label>
       </div>
       <div className="flex items-center gap-3">
-        <SubmitButton pendingText="Recording…" className="rounded bg-accent px-3 py-1.5 text-white hover:bg-accent-dark">Record payment</SubmitButton>
-        <span className="text-xs text-muted">A refund is a negative amount.</span>
+        <SubmitButton pendingText="Recording…" className="rounded bg-accent px-3 py-1.5 text-white hover:bg-accent-dark">
+          {refund ? "Record refund paid" : "Record payment"}
+        </SubmitButton>
+        <span className="text-xs text-muted">{refund ? "Money paid back to the customer." : "A refund is a negative amount."}</span>
+      </div>
+    </form>
+  );
+}
+
+/** Voids a fresh, unpaid invoice. Asks for a reason and confirms, because it's one way. */
+export function VoidForm({ action }: { action: Action }) {
+  const [state, formAction] = useActionState(action, initialFormState);
+  return (
+    <form
+      key={state.n}
+      action={formAction}
+      onSubmit={(e) => {
+        if (!confirm("Void this invoice?\n\nIt stays on file marked VOID, owes nothing, and can't be un-voided.")) e.preventDefault();
+      }}
+      className="grid gap-2 p-4 text-sm"
+    >
+      <Message state={state} />
+      <label className="flex flex-col gap-1">Reason for voiding
+        <input name="void_reason" required maxLength={200} defaultValue={state.values?.void_reason ?? ""} placeholder="e.g. Raised against the wrong customer" className={field} />
+      </label>
+      <div>
+        <SubmitButton pendingText="Voiding…" className="rounded border border-red-700 px-3 py-1.5 text-red-700 hover:bg-red-50">Void invoice</SubmitButton>
       </div>
     </form>
   );

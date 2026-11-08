@@ -339,6 +339,7 @@ export type Database = {
           assigned_staff_id: string | null
           balance_due: number
           created_at: string
+          credit_applied: number
           credit_note_for_id: string | null
           customer_id: string | null
           customer_order_number: string | null
@@ -366,7 +367,10 @@ export type Database = {
           total: number
           updated_at: string
           vehicle_id: string | null
+          void_reason: string | null
           voided: boolean
+          voided_at: string | null
+          voided_by: string | null
           xero_invoice_id: string | null
           xero_sync_status: string | null
         }
@@ -374,6 +378,7 @@ export type Database = {
           assigned_staff_id?: string | null
           balance_due?: number
           created_at?: string
+          credit_applied?: number
           credit_note_for_id?: string | null
           customer_id?: string | null
           customer_order_number?: string | null
@@ -401,7 +406,10 @@ export type Database = {
           total?: number
           updated_at?: string
           vehicle_id?: string | null
+          void_reason?: string | null
           voided?: boolean
+          voided_at?: string | null
+          voided_by?: string | null
           xero_invoice_id?: string | null
           xero_sync_status?: string | null
         }
@@ -409,6 +417,7 @@ export type Database = {
           assigned_staff_id?: string | null
           balance_due?: number
           created_at?: string
+          credit_applied?: number
           credit_note_for_id?: string | null
           customer_id?: string | null
           customer_order_number?: string | null
@@ -436,7 +445,10 @@ export type Database = {
           total?: number
           updated_at?: string
           vehicle_id?: string | null
+          void_reason?: string | null
           voided?: boolean
+          voided_at?: string | null
+          voided_by?: string | null
           xero_invoice_id?: string | null
           xero_sync_status?: string | null
         }
@@ -467,6 +479,13 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
             referencedColumns: ["id"]
           },
         ]
