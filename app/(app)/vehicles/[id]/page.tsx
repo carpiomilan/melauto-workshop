@@ -10,10 +10,11 @@ const panel = "overflow-hidden rounded border border-line bg-panel";
 const head = "border-t-2 border-t-accent bg-panel-head px-4 py-2 font-bold";
 const ddmmyyyy = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
 
-export default async function VehiclePage({ params }: PageProps<"/vehicles/[id]">) {
+export default async function VehiclePage({ params, searchParams }: PageProps<"/vehicles/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireStaff();
+  const { saved } = await searchParams;
 
   const [v, history, regos] = await Promise.all([
     supabase.from("vehicles").select("*, customers(id, first_name, last_name, company_name, mobile, phone, email)").eq("id", id).maybeSingle(),
@@ -44,6 +45,7 @@ export default async function VehiclePage({ params }: PageProps<"/vehicles/[id]"
             key={car.updated_at}
             action={updateVehicle.bind(null, id)}
             updatedAt={car.updated_at}
+            saved={saved === "1"}
             submitLabel="Save changes"
             values={{
               rego: car.rego ?? "", rego_state: car.rego_state ?? "", vin: car.vin ?? "", make: car.make ?? "", model: car.model ?? "",

@@ -10,22 +10,24 @@ const field = "w-full rounded border border-line px-2 py-1.5";
 type Defaults = { job_status: string; odometer: string; description: string; job_card_notes: string };
 
 export function JobDetailsForm({
-  action, defaults, updatedAt,
+  action, defaults, updatedAt, saved,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   defaults: Defaults;
   updatedAt: string;
+  saved?: boolean;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   // After a failed save, show what the user typed (React resets the form after an action).
   const v = state.values ? { ...defaults, ...state.values } : defaults;
+  const okMessage = state.ok ?? (state.n === 0 && !state.error && saved ? "Saved." : undefined);
 
   return (
     <form key={state.n} action={formAction} className="grid gap-3 p-4 sm:grid-cols-2">
       <input type="hidden" name="updated_at" value={updatedAt} />
-      {state.error && (
-        <p role="alert" className={`rounded border p-2 sm:col-span-2 ${state.conflict ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50"}`}>
-          {state.error}
+      {(state.error || okMessage) && (
+        <p role={state.error ? "alert" : "status"} className={`rounded border p-2 sm:col-span-2 ${state.error ? (state.conflict ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50") : "border-teal-300 bg-teal-50"}`}>
+          {state.error ?? okMessage}
         </p>
       )}
       <label className="flex flex-col gap-1">

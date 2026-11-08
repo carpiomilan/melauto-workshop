@@ -14,24 +14,26 @@ const label = "flex flex-col gap-1 text-sm";
 
 /** Add or edit a customer. Keeps typed input on errors; warns about likely duplicates. */
 export function CustomerForm({
-  action, values, updatedAt, returnTo, submitLabel,
+  action, values, updatedAt, saved, returnTo, submitLabel,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   values: CustomerValues;
   updatedAt?: string; // editing: enables the "someone else saved" check
+  saved?: boolean;
   returnTo?: string; // adding from another page (e.g. a booking): go back there after saving
   submitLabel: string;
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const v = { ...values, ...state.values } as CustomerValues & { confirm_new?: string };
+  const okMessage = state.ok ?? (state.n === 0 && !state.error && saved ? "Saved." : undefined);
 
   return (
     <form key={state.n} action={formAction} className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
       {updatedAt && <input type="hidden" name="updated_at" value={updatedAt} />}
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
-      {(state.error || state.ok) && (
+      {(state.error || okMessage) && (
         <div role={state.error ? "alert" : "status"} className={`rounded border p-2 text-sm sm:col-span-2 lg:col-span-4 ${state.error ? (state.conflict || state.matches ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50") : "border-teal-300 bg-teal-50"}`}>
-          {state.error ?? state.ok}
+          {state.error ?? okMessage}
           {state.matches && (
             <ul className="mt-2 list-disc pl-5">
               {state.matches.map((m) => <li key={m.href}><Link href={m.href} className="text-accent underline">{m.label}</Link></li>)}

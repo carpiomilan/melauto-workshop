@@ -89,5 +89,5 @@ export async function updateCustomer(id: string, prev: FormState, formData: Form
   if (error) return failed(prev, formData, "Couldn't save. Try again.");
   if (data.length === 0) return failed(prev, formData, CONFLICT_MESSAGE, true);
   revalidatePath(`/customers/${id}`);
-  return { n: prev.n + 1, ok: "Saved." };
+  redirect(`/customers/${id}?saved=1`);
 }

@@ -12,10 +12,11 @@ const head = "border-t-2 border-t-accent bg-panel-head px-4 py-2 font-bold";
 const ddmmyyyy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "");
 
 
-export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
+export default async function JobPage({ params, searchParams }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireStaff();
+  const { saved } = await searchParams;
 
   const { data: job, error } = await supabase
     .from("invoices")
@@ -69,6 +70,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               key={job.updated_at}
               action={updateJob.bind(null, id)}
               updatedAt={job.updated_at}
+              saved={saved === "1"}
               defaults={{
                 job_status: job.job_status,
                 odometer: job.odometer?.toString() ?? "",

@@ -14,7 +14,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireStaff();
-  const { added } = await searchParams;
+  const { added, saved } = await searchParams;
 
   const [c, vehicles, invoices] = await Promise.all([
     supabase.from("customers").select("*").eq("id", id).maybeSingle(),
@@ -45,6 +45,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             key={cust.updated_at}
             action={updateCustomer.bind(null, id)}
             updatedAt={cust.updated_at}
+            saved={saved === "1"}
             submitLabel="Save changes"
             values={{
               customer_type: cust.customer_type, first_name: cust.first_name ?? "", last_name: cust.last_name ?? "",

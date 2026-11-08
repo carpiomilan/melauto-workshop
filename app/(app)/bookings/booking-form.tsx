@@ -25,13 +25,14 @@ const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr${m > 6
 const field = "w-full rounded border border-line px-2 py-1.5";
 
 export function BookingForm({
-  action, vehicle, mechanics, defaults, updatedAt, submitLabel, children,
+  action, vehicle, mechanics, defaults, updatedAt, saved, submitLabel, children,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   vehicle?: Option | null; // the booking's current vehicle, when editing
   mechanics: MechanicOption[];
   defaults: BookingDefaults;
   updatedAt?: string; // set when editing: enables the "someone else saved" check
+  saved?: boolean;
   submitLabel: string;
   children?: React.ReactNode;
 }) {
@@ -47,13 +48,14 @@ export function BookingForm({
   const chosenVehicle = state.values
     ? (state.values.vehicle_id ? { id: state.values.vehicle_id, label: state.values.vehicle_id_label ?? "" } : null)
     : vehicle ?? null;
+  const okMessage = state.ok ?? (state.n === 0 && !state.error && saved ? "Saved." : undefined);
 
   return (
     <form key={state.n} action={formAction} className="grid max-w-2xl gap-4 p-4 sm:grid-cols-2">
       {updatedAt && <input type="hidden" name="updated_at" value={updatedAt} />}
-      {state.error && (
-        <p role="alert" className={`rounded border p-2 sm:col-span-2 ${state.conflict ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50"}`}>
-          {state.error}
+      {(state.error || okMessage) && (
+        <p role={state.error ? "alert" : "status"} className={`rounded border p-2 sm:col-span-2 ${state.error ? (state.conflict ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50") : "border-teal-300 bg-teal-50"}`}>
+          {state.error ?? okMessage}
         </p>
       )}
       <div className="flex flex-col gap-1 sm:col-span-2">

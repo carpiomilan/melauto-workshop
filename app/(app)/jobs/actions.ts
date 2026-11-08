@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { UUID } from "@/lib/format";
 import { CONFLICT_MESSAGE, failed, type FormState } from "@/lib/form-state";
@@ -44,7 +45,7 @@ export async function updateJob(id: string, prev: FormState, formData: FormData)
   if (data.length === 0) return failed(prev, formData, CONFLICT_MESSAGE, true);
   revalidatePath(`/jobs/${id}`);
   revalidatePath("/jobs");
-  return { n: prev.n + 1 };
+  redirect(`/jobs/${id}?saved=1`);
 }
 
 // ponytail: placeholder GST maths for the prototype, matching how the shop prices (GST

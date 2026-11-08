@@ -110,7 +110,7 @@ export async function updateVehicle(id: string, prev: FormState, formData: FormD
   if (error) return failed(prev, formData, "Couldn't save. Try again.");
   if (data.length === 0) return failed(prev, formData, CONFLICT_MESSAGE, true);
   revalidatePath(`/vehicles/${id}`);
-  return { n: prev.n + 1, ok: "Saved." };
+  redirect(`/vehicles/${id}?saved=1`);
 }
 
 /** The car was sold: new owner from now on. Past invoices keep the customer they were billed to. */

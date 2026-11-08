@@ -9,10 +9,11 @@ import { cancelBooking, openJobCard, updateBooking } from "../actions";
 import { bookingMechanics, vehicleOption } from "../options";
 
 
-export default async function BookingPage({ params }: PageProps<"/bookings/[id]">) {
+export default async function BookingPage({ params, searchParams }: PageProps<"/bookings/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireStaff();
+  const { saved } = await searchParams;
 
   const [{ data: b, error }, mechanics] = await Promise.all([
     supabase.from("bookings").select("*").eq("id", id).maybeSingle(),
@@ -32,6 +33,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
         key={b.updated_at}
         action={updateBooking.bind(null, id)}
         updatedAt={b.updated_at}
+        saved={saved === "1"}
         vehicle={vehicle}
         mechanics={mechanics}
         submitLabel="Save changes"

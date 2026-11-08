@@ -14,12 +14,13 @@ type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 const field = "w-full rounded border border-line px-2 py-1.5";
 const label = "flex flex-col gap-1 text-sm";
 
-function Message({ state }: { state: FormState }) {
-  if (!state.error && !state.ok) return null;
+function Message({ state, savedMessage }: { state: FormState; savedMessage?: string }) {
+  const ok = state.ok ?? (state.n === 0 && !state.error ? savedMessage : undefined);
+  if (!state.error && !ok) return null;
   const tone = state.error ? (state.conflict || state.matches ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50") : "border-teal-300 bg-teal-50";
   return (
     <div role={state.error ? "alert" : "status"} className={`rounded border p-2 text-sm ${tone}`}>
-      {state.error ?? state.ok}
+      {state.error ?? ok}
       {state.matches && (
         <ul className="mt-2 list-disc pl-5">
           {state.matches.map((m) => <li key={m.href}><Link href={m.href} className="text-accent underline">{m.label}</Link></li>)}
@@ -31,12 +32,13 @@ function Message({ state }: { state: FormState }) {
 
 /** Add (with owner picker) or edit a vehicle. Warns on rego/VIN clashes; keeps typed input. */
 export function VehicleForm({
-  action, values, owner, updatedAt, returnTo, submitLabel,
+  action, values, owner, updatedAt, saved, returnTo, submitLabel,
 }: {
   action: Action;
   values: VehicleValues;
   owner?: Option | null; // adding: preselected owner (shows the picker)
   updatedAt?: string; // editing: enables the "someone else saved" check
+  saved?: boolean;
   returnTo?: string;
   submitLabel: string;
 }) {
@@ -50,7 +52,7 @@ export function VehicleForm({
     <form key={state.n} action={formAction} className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
       {updatedAt && <input type="hidden" name="updated_at" value={updatedAt} />}
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
-      <div className="sm:col-span-2 lg:col-span-4"><Message state={state} /></div>
+      <div className="sm:col-span-2 lg:col-span-4"><Message state={state} savedMessage={saved ? "Saved." : undefined} /></div>
       {adding && (
         <div className={`${label} sm:col-span-2 lg:col-span-4`}>
           Owner

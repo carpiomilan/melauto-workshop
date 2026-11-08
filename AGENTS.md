@@ -213,6 +213,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Customer search uses a generated `customers.search_name` column (migration `…020738`) | One ilike covers "first last", "last" and company names |
 | 2026-11-08 | Diary week view is a 7-column Mon–Sun stacked-card board (`?view=week`), server-rendered | Multiple 8am drop-offs on the same day never overlap; day headers drill into the day view |
 | 2026-11-08 | Tablet diary drag uses Pointer Events (`touch`/`pen`) with `touch-none` on cards and a live ghost preview; mouse keeps native HTML drag | Touch screens don't fire HTML drag events; keeps mouse drag unchanged and avoids drag dependencies |
+| 2026-11-08 | Customer, vehicle, booking and job edit actions redirect to `?saved=1` on success | Forms are keyed on `updated_at`, so returning state vanishes on remount; `?saved=1` survives remount cleanly without parent client wrappers |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -229,7 +230,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Fallback UI item 2 (tablet drag in the diary) done locally (2026-11-08).** Pointer Events alongside native HTML drag in `app/(app)/diary/diary-board.tsx` with ghost preview, 15-min snap, `useOptimistic`, and touch tap opening the booking; verified via Playwright CDP touch emulation. Next in fallback queue: item 3 ("Saved." confirmation on edit forms).
+- **Fallback UI item 3 ("Saved." confirmation on edit forms) done locally (2026-11-08).** Customer, vehicle, booking and job edits redirect to `?saved=1` so the `"Saved."` banner survives the `updated_at` key remount. Next in fallback queue: item 4 (service-due list).
 - **B4a done (2026-11-08). Migration `20261108020738_customer_search_name` pushed live and verified (2,438/2,438 rows). Deployed to production 2026-11-08** (`dpl_CLwQk1hFuN3BDvu1VvLpQA3ka6jM`, Ready; upload checked: no `exports/`, `.env*` or `.claude`). Header search (rego, old rego, VIN, name, phone, email, invoice/job number) → `/search`; customer and vehicle pages (edit, conflict-safe; invoices; service history across owners; previous regos); add customer/vehicle with duplicate checks; change owner; walk-in flow from the booking picker (new customer → new vehicle → back to the booking with it chosen); job card links to both. Next: **B4b invoicing** `[Opus / high]`.
 - **B1b done and live.** Migration `20261107114139_staff_and_roles` pushed to the remote
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
@@ -331,9 +332,7 @@ B1 (a, b, c), B2, B3 and B4a are done and live. What's left:
 from here when Claude is out of usage:
 1. ~~**Diary week view**~~: done locally (2026-11-08).
 2. ~~**Tablet drag in the diary**~~: done locally (2026-11-08).
-3. **"Saved." confirmation on edit forms**: customer, vehicle, booking and job details
-   forms are keyed on `updated_at`, so the success note vanishes on remount. Show a short
-   note that survives it (e.g. `?saved=1` on the redirect or state lifted above the key).
+3. ~~**"Saved." confirmation on edit forms**~~: done locally (2026-11-08).
 4. **Service-due list**: `/vehicles?due=1`, vehicles whose `next_service` has passed or is
    within 30 days, with owner phone and a Book link. Read-only page, no reminders sent.
 
@@ -378,6 +377,7 @@ SQL under "Adding staff" above (role `admin`). Checks before committing: `npx ts
 6. Answer the open questions in `PLAN.md` §6.
 
 ### Done (recent, keep about 10, older lives in git)
+- 2026-11-08 — Edit forms "Saved." confirmation (local): `?saved=1` across customer, vehicle, booking and job details forms survives `updated_at` remounts.
 - 2026-11-08 — Tablet drag in the diary (local): Pointer Events drag + ghost preview + `useOptimistic` alongside native HTML drag, verified with Playwright touch emulation.
 - 2026-11-08 — Diary week view (local): Day/Week toggle, Mon–Sun board, week navigation and quick-book links.
 - 2026-11-08 — B4a: search, customer and vehicle pages, duplicate checks, change owner, walk-in booking flow (verified in the browser on fake data; 48 pgTAP, build clean).
@@ -563,3 +563,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-08 · Claude Code / Opus 5.5 · Handover to Antigravity (Claude usage ran out). Rewrote §5 build track: done items removed, Claude-only items marked, a UI-only fallback queue with rules and local setup added. · Antigravity: start at fallback item 1. B4b is Claude's.
 - 2026-11-08 · Antigravity / Gemini (High) · Fallback item 1: built diary week view (`?view=week`, Mon–Sun columns, week prev/today/next, day drill-down and `+` quick-book links). · Files changed for Claude review: `lib/time.ts`, `app/(app)/diary/page.tsx`, `app/(app)/diary/diary-board.tsx`, `app/(app)/diary/diary-week.tsx`.
 - 2026-11-08 · Antigravity / Gemini (High) · Fallback item 2: added Pointer Events touch/pen drag alongside HTML drag in `diary-board.tsx`; verified week view, live preview, cross-column touch drag, DB persistence and touch tap via Playwright CDP touch emulation. · Files changed for Claude review: `app/(app)/diary/diary-board.tsx`.
+- 2026-11-08 · Antigravity / Gemini (High) · Fallback item 3: added `?saved=1` "Saved." banner surviving `updated_at` remounts on customer, vehicle, booking and job details forms. · Note for Claude review: `updateBooking` now redirects to `/bookings/${id}?saved=1` instead of `/diary?date=…`; `updateJob` in `app/(app)/jobs/actions.ts` only had `redirect` added to its return (no GST/invoice logic touched). Files changed: `app/(app)/customers/[id]/page.tsx`, `app/(app)/customers/customer-form.tsx`, `app/(app)/customers/actions.ts`, `app/(app)/vehicles/[id]/page.tsx`, `app/(app)/vehicles/vehicle-form.tsx`, `app/(app)/vehicles/actions.ts`, `app/(app)/bookings/[id]/page.tsx`, `app/(app)/bookings/booking-form.tsx`, `app/(app)/bookings/actions.ts`, `app/(app)/jobs/[id]/page.tsx`, `app/(app)/jobs/[id]/job-details-form.tsx`, `app/(app)/jobs/actions.ts`.

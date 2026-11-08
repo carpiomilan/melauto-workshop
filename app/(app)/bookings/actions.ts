@@ -72,7 +72,8 @@ export async function updateBooking(id: string, prev: FormState, formData: FormD
   if (error) return failed(prev, formData, "Couldn't save the booking. Try again.");
   if (data.length === 0) return failed(prev, formData, CONFLICT_MESSAGE, true);
   revalidatePath("/diary");
-  redirect(`/diary?date=${parsed.date}`);
+  revalidatePath(`/bookings/${id}`);
+  redirect(`/bookings/${id}?saved=1`);
 }
 
 export async function cancelBooking(id: string, date: string) {
