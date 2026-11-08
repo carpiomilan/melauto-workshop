@@ -121,6 +121,8 @@ Link to them.
 - **Key vehicles on VIN, index on rego, keep rego history.** Never overwrite a rego.
 - **Edit synced invoices only by voiding or issuing a credit note.**
 - **No real customer data in AI prompts.** Use sample or anonymised data for building.
+- **The Vercel CLI ignores `.gitignore`.** `.vercelignore` must keep `exports/` (real
+  customer data) and `.env*` out of deploy uploads. Never delete or weaken it.
 - **No go-live without** point-in-time recovery enabled, an external `pg_dump`
   schedule and one tested restore.
 - **Every restore runs `scripts/restore-prep.sql` on the target first.** pg_dump replays
