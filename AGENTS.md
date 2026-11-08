@@ -198,6 +198,8 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Lines store `line_subtotal` (ex GST), `line_gst`, `line_amount` (as charged) verbatim; new job cards are GST-inclusive | Matches how the shop prices; avoids deriving GST |
 | 2026-11-08 | Duplicate vehicles merged on VIN (newest record wins, older regos to history); invoices keep their own historical customer | VIN is the key; ownership changes stay truthful |
 
+| 2026-11-08 | One login per staff member, many devices at once, no idle timeout | Staff use their own devices. In WS they share a single-session login and must coordinate before signing in, or get kicked out and lose work. |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -313,7 +315,8 @@ that in §6 so the next Claude session reviews the diff.
    as exported in WS, and payments already live in Xero; probably unnecessary.
 2. Find the contract end date. It sets the real deadline.
 3. Run through the 4 accountant questions in `docs/ws-analysis.md` §5 (5 minutes).
-4. Ask the floor how jobs are tracked. Statuses look unused (47 of 50 open jobs are
+4. List every staff member with a role (admin / advisor / mechanic) so each gets their own
+   account before go-live (they share one WS login today). Ask the floor how jobs are tracked. Statuses look unused (47 of 50 open jobs are
    still "Booked In"). The answer shapes B3.
 5. Decide what to do with the 178 open jobs (finalise, void, or migrate as closed).
 6. Answer the open questions in `PLAN.md` §6.
