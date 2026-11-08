@@ -98,7 +98,7 @@ export default async function DashboardPage() {
           <div className="mt-1 text-xs text-accent">View in Transaction Centre →</div>
         </Link>
         <Link href="/vehicles?due=1" className="rounded border border-line border-t-2 border-t-accent bg-panel p-4 hover:bg-teal-50/40">
-          <div className="text-xs font-bold tracking-wide text-muted uppercase">Services due (30 days)</div>
+          <div className="text-xs font-bold tracking-wide text-muted uppercase">Services due or overdue</div>
           <div className="mt-1 text-2xl font-bold">{dueCount}</div>
           <div className="mt-1 text-xs text-accent">View service-due list →</div>
         </Link>
