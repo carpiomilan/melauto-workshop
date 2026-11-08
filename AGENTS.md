@@ -192,7 +192,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Suppliers, stock control and bundles left out of B2 | Supplier invoices unused in WS; stock may be fiction (PLAN §4) |
 
 | 2026-11-08 | UI looks like Workshop Software for now (user's call), not Mel's brand | Staff familiarity; brand parked, not dropped |
-| 2026-11-08 | Signed-in pages use `export const instant = false` (per page; the layout's doesn't carry down) | Staff-only, per-user data; nothing should be cached. Next's documented opt-out. |
+| 2026-11-08 | ~~Signed-in pages use `export const instant = false`~~ superseded by the speed pass below | It made every click block on the server (Next docs) |
 | 2026-11-08 | Diary drag uses native HTML drag and drop + `useOptimistic` | No dependency. Works with a mouse; tablets need pointer-event dragging later. |
 | 2026-11-08 | Any active staff can remove lines from an open job card (migration `…145623`) | Routine correction; finalised invoices stay locked by trigger |
 
@@ -206,6 +206,8 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Sign out = this device only (`scope: 'local'`) | The library default signs every device out (verified) |
 | 2026-11-08 | Edit forms are conflict-safe via `updated_at`, with "Save mine anyway" | Two devices on one login must not silently overwrite each other or lose typed work |
 | 2026-11-08 | Last active admin can't be demoted/deactivated/deleted (trigger) | Admins now manage staff; prevents lock-out |
+
+| 2026-11-08 | Speed pass: no `instant = false`; `app/(app)/loading.tsx` boundary + static header (per-user bits in Suspense); `requireStaff` wrapped in React `cache`; search-as-you-type pickers (`app/(app)/search/`) instead of full dropdowns; job card lines via `useOptimistic` | Clicks change the screen in ~8 ms instead of blocking; job card 154→9 KB, new booking 104→5 KB on real-size data |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 
@@ -360,6 +362,7 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — Speed pass live: instant page switches, pickers, instant job card lines.
 - 2026-11-08 — Staff management, own-password change, last-admin guard, this-device sign
   out, conflict-safe edits (local, 48 pgTAP checks).
 - 2026-11-08 — Real-data import (local): schema revision `…153104`, importer, reconciled
@@ -504,3 +507,11 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   authored as `Mel Auto Care <milan@melautocare.com.au>` (repo-local git config, user's
   choice) so Hobby deploys aren't blocked. · Before any deploy, check the upload
   excludes `exports/`.
+- 2026-11-08 · Claude Code / Opus 5.5 · Speed pass (measured on a local prod build with the
+  real import, timings/sizes only): first visual change ~8 ms on every click (was the full
+  server time); content ~0.3 s locally, which is React's deliberate ~300 ms fallback
+  throttle, not the server. · Gotchas: `usePathname()` in the static header breaks the
+  build under Cache Components, so `NavLink` = Suspense(plain link) → `ActiveNavLink`;
+  `window.next.router.push` is handy for timing client navigations; never print picker
+  labels when testing on real data. Live signed-in speed still to be confirmed by the user
+  (agents can't sign in to prod). Cold starts on Vercel Hobby remain.
