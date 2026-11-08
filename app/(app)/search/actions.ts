@@ -3,7 +3,8 @@
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, vehicleName } from "@/lib/format";
 
-export type Option = { id: string; label: string };
+// description/price: a product's defaults, to prefill a job card line (still editable there).
+export type Option = { id: string; label: string; description?: string | null; price?: number | null };
 
 // PostgREST filter strings break on commas/brackets; keep search text to safe characters.
 const clean = (q: string) => q.replace(/[^\p{L}\p{N} '\-]/gu, " ").trim().slice(0, 40);
@@ -85,5 +86,7 @@ export async function searchProducts(query: string): Promise<Option[]> {
   return data.map((p) => ({
     id: p.id,
     label: `${p.item_code} — ${p.description ?? ""}${p.retail_price !== null ? ` (${money(p.retail_price)})` : ""}`,
+    description: p.description,
+    price: p.retail_price === null ? null : Number(p.retail_price),
   }));
 }

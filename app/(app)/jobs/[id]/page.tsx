@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, convertQuote, createCreditNote, deleteLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
 import { FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
@@ -143,12 +143,14 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                 quantity: Number(l.quantity), unit_price: Number(l.unit_price), line_amount: Number(l.line_amount),
                 line_subtotal: l.line_subtotal === null ? null : Number(l.line_subtotal),
                 line_gst: l.line_gst === null ? null : Number(l.line_gst),
+                updated_at: l.updated_at,
               }))}
               locked={locked || job.voided}
               inc={inc}
               stored={locked ? { subtotal: Number(job.subtotal), gst: Number(job.gst), total: Number(job.total) } : null}
               addAction={addLine.bind(null, id)}
               removeAction={deleteLine.bind(null, id)}
+              updateAction={updateLine.bind(null, id)}
             />
             {!locked && (isInvoice || isCredit) && !job.voided && (
               <div className="border-t border-line">

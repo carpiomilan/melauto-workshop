@@ -119,6 +119,51 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
   return {};
 }
 
+/**
+ * Changes a line's description, quantity or unit price on this job card only (the product's
+ * defaults stay as they are). GST is worked out again from the new price (lib/gst.ts), keeping
+ * the line GST-free if its product is, or if it was. Refuses if the line changed on another
+ * device since it was opened. The database refuses lines on finalised or voided documents.
+ */
+export async function updateLine(invoiceId: string, lineId: string, formData: FormData): Promise<{ error?: string }> {
+  if (!UUID.test(invoiceId) || !UUID.test(lineId)) throw new Error("Bad line");
+  const description = text(formData, "description");
+  if (!description) return { error: "Enter a description." };
+  const qty = Number(formData.get("quantity"));
+  if (!(qty > 0 && qty <= 10_000)) return { error: "Check the quantity." };
+  const unitPrice = Number(String(formData.get("unit_price") ?? "").replace(/[$,\s]/g, ""));
+  if (!Number.isFinite(unitPrice) || unitPrice < 0 || String(formData.get("unit_price") ?? "").trim() === "") return { error: "Enter a price (numbers only)." };
+
+  const supabase = await staffClient();
+  const { data: line, error: lineError } = await supabase
+    .from("invoice_lines")
+    .select("line_gst, line_amount, products(gst_free), invoices(price_includes_tax)")
+    .eq("id", lineId)
+    .eq("invoice_id", invoiceId)
+    .single();
+  if (lineError) return { error: "Couldn't find that line. Reload the page." };
+  const gstFree = line.products ? line.products.gst_free : Number(line.line_gst) === 0 && Number(line.line_amount) !== 0;
+  const { subtotalCents, gstCents, amountCents } = lineMoney(qty, unitPrice, line.invoices?.price_includes_tax ?? true, gstFree);
+
+  const { data, error } = await supabase
+    .from("invoice_lines")
+    .update({
+      description: description.slice(0, 500),
+      quantity: qty,
+      unit_price: Math.round(unitPrice * 100) / 100,
+      line_subtotal: subtotalCents / 100,
+      line_gst: gstCents / 100,
+      line_amount: amountCents / 100,
+    })
+    .eq("id", lineId)
+    .eq("updated_at", String(formData.get("updated_at")))
+    .select("id");
+  if (error) return { error: /finalised|voided/i.test(error.message) ? "This document is locked and can't be changed." : "Couldn't save the line. Try again." };
+  if (data.length === 0) return { error: "This line was changed on another device. Reload the page and try again." };
+  revalidatePath(`/jobs/${invoiceId}`);
+  return {};
+}
+
 export async function deleteLine(invoiceId: string, lineId: string) {
   if (!UUID.test(invoiceId) || !UUID.test(lineId)) throw new Error("Bad line");
   const supabase = await staffClient();

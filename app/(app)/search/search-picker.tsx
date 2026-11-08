@@ -9,7 +9,7 @@ import type { Option } from "./actions";
  * page never has to ship thousands of options.
  */
 export function SearchPicker({
-  name, search, initial, placeholder, emptyLabel, footer,
+  name, search, initial, placeholder, emptyLabel, footer, onPick,
 }: {
   name: string;
   search: (q: string) => Promise<Option[]>;
@@ -17,6 +17,7 @@ export function SearchPicker({
   placeholder: string;
   emptyLabel: string; // what "nothing chosen" means, e.g. "(No vehicle yet)"
   footer?: React.ReactNode; // e.g. an "add new" link, shown under the results
+  onPick?: (o: Option | null) => void;
 }) {
   const [chosen, setChosen] = useState<Option | null>(initial ?? null);
   const [text, setText] = useState("");
@@ -42,6 +43,7 @@ export function SearchPicker({
 
   function pick(o: Option | null) {
     setChosen(o);
+    onPick?.(o);
     setText("");
     setResults([]);
     setOpen(false);

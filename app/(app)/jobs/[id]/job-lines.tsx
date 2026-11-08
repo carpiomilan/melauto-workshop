@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import { money } from "@/lib/format";
 import { SearchPicker } from "../../search/search-picker";
-import { searchProducts } from "../../search/actions";
+import { searchProducts, type Option } from "../../search/actions";
 import { LINE_TYPES } from "../statuses";
 
 export type Line = {
@@ -16,6 +16,7 @@ export type Line = {
   line_amount: number;
   line_subtotal: number | null;
   line_gst: number | null;
+  updated_at?: string;
   pending?: boolean;
 };
 type Change = { type: "add"; line: Line } | { type: "remove"; id: string };
@@ -28,7 +29,7 @@ const cents = (n: number | null) => Math.round(Number(n ?? 0) * 100);
  * background; the server's figures replace the placeholder row when the save lands.
  */
 export function JobLines({
-  lines, locked, inc, stored, addAction, removeAction,
+  lines, locked, inc, stored, addAction, removeAction, updateAction,
 }: {
   lines: Line[];
   locked: boolean;
@@ -36,11 +37,13 @@ export function JobLines({
   stored: { subtotal: number; gst: number; total: number } | null; // finalised: stored totals
   addAction: (formData: FormData) => Promise<{ error?: string }>;
   removeAction: (lineId: string) => Promise<void>;
+  updateAction: (lineId: string, formData: FormData) => Promise<{ error?: string }>;
 }) {
   const [shown, apply] = useOptimistic(lines, (cur: Line[], c: Change) =>
     c.type === "add" ? [...cur, c.line] : cur.filter((l) => l.id !== c.id));
   const [error, setError] = useState("");
   const [formKey, setFormKey] = useState(0);
+  const [editing, setEditing] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   // Estimate from saved lines only (pending rows have no server figures yet). B4b owns the real maths.
@@ -89,7 +92,9 @@ export function JobLines({
             {shown.length === 0 && (
               <tr><td colSpan={6} className="px-3 py-3 text-muted">No lines yet.</td></tr>
             )}
-            {shown.map((l) => (
+            {shown.map((l) => editing === l.id ? (
+              <EditRow key={l.id} line={l} action={updateAction.bind(null, l.id)} done={() => setEditing(null)} />
+            ) : (
               <tr key={l.id} className={`border-b border-line ${l.pending ? "text-muted" : ""}`}>
                 <td className="px-3 py-2">
                   {l.item_code ?? "—"}
@@ -102,13 +107,16 @@ export function JobLines({
                 {!locked && (
                   <td className="px-3 py-2 text-right">
                     {!l.pending && (
-                      <button
-                        type="button"
-                        onClick={() => startTransition(async () => { apply({ type: "remove", id: l.id }); await removeAction(l.id); })}
-                        className="text-red-700 hover:underline"
-                      >
-                        Remove
-                      </button>
+                      <span className="flex justify-end gap-3 whitespace-nowrap">
+                        <button type="button" onClick={() => setEditing(l.id)} className="text-accent hover:underline">Edit</button>
+                        <button
+                          type="button"
+                          onClick={() => startTransition(async () => { apply({ type: "remove", id: l.id }); await removeAction(l.id); })}
+                          className="text-red-700 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </span>
                     )}
                   </td>
                 )}
@@ -122,12 +130,25 @@ export function JobLines({
           </tfoot>
         </table>
       </div>
-      {!locked && (
-        <form key={formKey} action={add} className="grid grid-cols-2 items-end gap-2 border-t border-line bg-canvas p-3 lg:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto]">
+      {!locked && <AddLineForm key={formKey} add={add} error={error} inc={inc} />}
+    </>
+  );
+}
+
+/** Picking a product fills in its description and price; both can be changed for this line only. */
+function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>; error: string; inc: string }) {
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  function onPick(o: Option | null) {
+    setDescription(o?.description ?? "");
+    setPrice(o?.price === null || o?.price === undefined ? "" : o.price.toFixed(2));
+  }
+  return (
+    <form action={add} className="grid grid-cols-2 items-end gap-2 border-t border-line bg-canvas p-3 lg:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto]">
           {error && <p role="alert" className="col-span-2 rounded border border-red-300 bg-red-50 p-2 text-sm lg:col-span-6">{error}</p>}
           <div className="col-span-2 flex min-w-0 flex-col gap-1 text-sm lg:col-span-1">
             Product
-            <SearchPicker name="product_id" search={searchProducts} placeholder="Type an item code or name…" emptyLabel="Or leave blank for a custom line" />
+            <SearchPicker name="product_id" search={searchProducts} onPick={onPick} placeholder="Type an item code or name…" emptyLabel="Or leave blank for a custom line" />
           </div>
           <label className="flex flex-col gap-1 text-sm">
             Type
@@ -137,7 +158,7 @@ export function JobLines({
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Description
-            <input name="description" placeholder="Uses the product's if blank" className={field} />
+            <input name="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What was done or supplied" className={field} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Qty
@@ -145,11 +166,45 @@ export function JobLines({
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Unit {inc}
-            <input name="unit_price" inputMode="decimal" placeholder="Product price" className={field} />
+            <input name="unit_price" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0.00" className={field} />
           </label>
           <button className="rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Add</button>
+    </form>
+  );
+}
+
+/** Changes one line's description, quantity or price on this job card only (the product keeps its defaults). */
+function EditRow({ line, action, done }: { line: Line; action: (fd: FormData) => Promise<{ error?: string }>; done: () => void }) {
+  const [error, setError] = useState("");
+  const [saving, startSaving] = useTransition();
+  const formId = `edit-${line.id}`;
+  return (
+    <tr className="border-b border-line bg-canvas align-top">
+      <td className="px-3 py-2">
+        {line.item_code ?? "—"}
+        <form
+          id={formId}
+          action={(fd) => startSaving(async () => {
+            const r = await action(fd);
+            if (r?.error) setError(r.error); else done();
+          })}
+        >
+          <input type="hidden" name="updated_at" value={line.updated_at ?? ""} />
         </form>
-      )}
-    </>
+      </td>
+      <td className="px-3 py-2">
+        <input form={formId} name="description" required defaultValue={line.description ?? ""} aria-label="Description" className={field} />
+        {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
+      </td>
+      <td className="px-3 py-2"><input form={formId} name="quantity" required defaultValue={Number(line.quantity)} inputMode="decimal" aria-label="Quantity" className={`${field} w-16 text-right`} /></td>
+      <td className="px-3 py-2"><input form={formId} name="unit_price" required defaultValue={Number(line.unit_price).toFixed(2)} inputMode="decimal" aria-label="Unit price" className={`${field} w-24 text-right`} /></td>
+      <td className="px-3 py-2 text-right text-muted">{money(line.line_amount)}</td>
+      <td className="px-3 py-2 text-right">
+        <span className="flex justify-end gap-3 whitespace-nowrap">
+          <button form={formId} disabled={saving} className="text-accent hover:underline disabled:opacity-60">{saving ? "Saving…" : "Save"}</button>
+          <button type="button" onClick={done} className="text-muted hover:underline">Cancel</button>
+        </span>
+      </td>
+    </tr>
   );
 }
