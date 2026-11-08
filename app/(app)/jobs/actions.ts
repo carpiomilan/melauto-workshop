@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { DATE, UUID } from "@/lib/format";
 import { CONFLICT_MESSAGE, failed, type FormState } from "@/lib/form-state";
 import { lineMoney } from "@/lib/gst";
 import { todayISO } from "@/lib/time";
+import { syncXero } from "@/lib/xero";
 import { JOB_STATUSES, LINE_TYPES, PAYMENT_METHODS } from "./statuses";
 
 async function staffClient() {
@@ -16,6 +18,9 @@ async function staffClient() {
 }
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim() || null;
+
+/** Sends whatever is waiting to Xero after the response has gone (does nothing until connected). */
+const sendToXero = () => after(() => syncXero().catch((e) => console.error("Xero sync", e)));
 
 /**
  * Saves the job card details. Conflict-safe: only writes if the job hasn't changed since
@@ -146,6 +151,7 @@ export async function finaliseJob(id: string, prev: FormState, formData: FormDat
     .select("id");
   if (error) return failed(prev, formData, dbMessage(error, "Couldn't finalise. Try again."));
   if (data.length === 0) return failed(prev, formData, "This job card is already finalised. Reload to see the invoice.");
+  sendToXero();
   revalidatePath(`/jobs/${id}`);
   revalidatePath("/jobs");
   revalidatePath("/dashboard");
@@ -176,6 +182,7 @@ export async function recordPayment(invoiceId: string, prev: FormState, formData
     const msg = /row-level security/.test(error.message) ? "Only advisors and admins can record payments." : dbMessage(error, "Couldn't record the payment. Try again.");
     return failed(prev, formData, msg);
   }
+  sendToXero();
   revalidatePath(`/jobs/${invoiceId}`);
   revalidatePath("/jobs");
   revalidatePath("/dashboard");

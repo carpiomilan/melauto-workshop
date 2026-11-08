@@ -209,6 +209,16 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
             </section>
           )}
           {locked && (isInvoice || isCredit) && !job.voided && (
+            <p className="rounded border border-line bg-panel px-4 py-2 text-sm">
+              <span className="text-muted">Xero: </span>
+              {job.xero_invoice_id ? "in Xero"
+                : job.imported_id ? "from Workshop Software (not sent from here)"
+                : job.xero_sync_status === "failed" || job.xero_sync_status === "sending"
+                  ? <Link href="/xero" className="text-red-700 underline">{job.xero_error ?? "not sent"}</Link>
+                : job.needs_xero_sync ? "waiting to be sent" : "not sent"}
+            </p>
+          )}
+          {locked && (isInvoice || isCredit) && !job.voided && (
             <section className={panel}>
               <h2 className={head}>{isCredit ? "Refund" : "Payments"}</h2>
               <dl className="grid grid-cols-2 gap-1 px-4 pt-3 text-sm">

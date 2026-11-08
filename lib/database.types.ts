@@ -7,6 +7,31 @@ export type Json =
   | Json[]
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       bookings: {
@@ -371,6 +396,7 @@ export type Database = {
           voided: boolean
           voided_at: string | null
           voided_by: string | null
+          xero_error: string | null
           xero_invoice_id: string | null
           xero_sync_status: string | null
         }
@@ -410,6 +436,7 @@ export type Database = {
           voided?: boolean
           voided_at?: string | null
           voided_by?: string | null
+          xero_error?: string | null
           xero_invoice_id?: string | null
           xero_sync_status?: string | null
         }
@@ -449,6 +476,7 @@ export type Database = {
           voided?: boolean
           voided_at?: string | null
           voided_by?: string | null
+          xero_error?: string | null
           xero_invoice_id?: string | null
           xero_sync_status?: string | null
         }
@@ -501,6 +529,7 @@ export type Database = {
           method: string
           paid_on: string
           reference: string | null
+          xero_error: string | null
           xero_payment_id: string | null
           xero_sync_status: string | null
         }
@@ -514,6 +543,7 @@ export type Database = {
           method: string
           paid_on?: string
           reference?: string | null
+          xero_error?: string | null
           xero_payment_id?: string | null
           xero_sync_status?: string | null
         }
@@ -527,6 +557,7 @@ export type Database = {
           method?: string
           paid_on?: string
           reference?: string | null
+          xero_error?: string | null
           xero_payment_id?: string | null
           xero_sync_status?: string | null
         }
@@ -797,6 +828,24 @@ export type Database = {
           },
         ]
       }
+      xero_settings: {
+        Row: {
+          key: string
+          note: string | null
+          value: string
+        }
+        Insert: {
+          key: string
+          note?: string | null
+          value: string
+        }
+        Update: {
+          key?: string
+          note?: string | null
+          value?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -931,6 +980,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

@@ -18,3 +18,6 @@ export function money(n: number | string | null | undefined): string {
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** "2026-11-08" (or a timestamp) → "08/11/2026". */
+export const ddmmyyyy = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
