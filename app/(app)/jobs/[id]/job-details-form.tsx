@@ -7,7 +7,7 @@ import { JOB_STATUSES } from "../statuses";
 
 const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 
-type Defaults = { job_status: string; odometer: string; description: string; job_card_notes: string };
+type Defaults = { job_status: string; odometer: string; description: string; notes: string; job_card_notes: string };
 
 export function JobDetailsForm({
   action, defaults, updatedAt, saved,
@@ -43,6 +43,10 @@ export function JobDetailsForm({
       <label className="flex flex-col gap-1 sm:col-span-2">
         Work requested
         <input name="description" defaultValue={v.description} className={field} />
+      </label>
+      <label className="flex flex-col gap-1 sm:col-span-2">
+        Invoice notes (printed for the customer)
+        <textarea name="notes" rows={3} defaultValue={v.notes} className={field} />
       </label>
       <label className="flex flex-col gap-1 sm:col-span-2">
         Job card notes (for the mechanic)

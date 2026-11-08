@@ -43,6 +43,7 @@ export async function updateJob(id: string, prev: FormState, formData: FormData)
       job_status: status,
       description: text(formData, "description"),
       job_card_notes: text(formData, "job_card_notes"),
+      notes: text(formData, "notes"),
       odometer,
     })
     .eq("id", id);

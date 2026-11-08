@@ -114,7 +114,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                 <div><dt className="text-sm text-muted">Status</dt><dd>{STATUS_LABEL[job.job_status]}</dd></div>
                 <div><dt className="text-sm text-muted">Odometer</dt><dd>{job.odometer?.toLocaleString("en-AU") ?? "—"} km</dd></div>
                 <div className="sm:col-span-2"><dt className="text-sm text-muted">Work</dt><dd>{job.description}</dd></div>
-                {job.job_card_notes && <div className="sm:col-span-2"><dt className="text-sm text-muted">Notes</dt><dd className="whitespace-pre-wrap">{job.job_card_notes}</dd></div>}
+                {job.notes && <div className="sm:col-span-2"><dt className="text-sm text-muted">Invoice notes</dt><dd className="whitespace-pre-wrap">{job.notes}</dd></div>}
+                {job.job_card_notes && <div className="sm:col-span-2"><dt className="text-sm text-muted">Job card notes</dt><dd className="whitespace-pre-wrap">{job.job_card_notes}</dd></div>}
               </dl>
             ) : (
               <JobDetailsForm
@@ -126,6 +127,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                   job_status: job.job_status,
                   odometer: job.odometer?.toString() ?? "",
                   description: job.description ?? "",
+                  notes: job.notes ?? "",
                   job_card_notes: job.job_card_notes ?? "",
                 }}
               />

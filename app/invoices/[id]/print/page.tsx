@@ -110,6 +110,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       {inv.description && <p className="mt-4"><strong>Work:</strong> {inv.description}</p>}
+      {inv.notes && <p className="mt-2 whitespace-pre-wrap">{inv.notes}</p>}
 
       <table className="mt-4 w-full border-collapse">
         <thead>
