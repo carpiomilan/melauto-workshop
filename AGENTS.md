@@ -494,3 +494,11 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   hold + keep typed text + "Save mine anyway" works. · Forms that need errors/conflicts use
   `useActionState` + `lib/form-state.ts` (`failed()` returns submitted values; the form
   remounts with them via `key={state.n}`).
+- 2026-11-08 · Claude Code / Opus 5.5 · Deploy incident: the Vercel CLI uploaded the
+  gitignored `exports/` (real customer data) as source of a production deploy that Vercel
+  then blocked (Hobby: commit author must be the account owner). Never built or served;
+  the deployment was deleted with the user's approval; earlier deployments predate
+  `exports/`. Fixed with `.vercelignore` (now an invariant). Commits in this repo are now
+  authored as `Mel Auto Care <milan@melautocare.com.au>` (repo-local git config, user's
+  choice) so Hobby deploys aren't blocked. · Before any deploy, check the upload
+  excludes `exports/`.
