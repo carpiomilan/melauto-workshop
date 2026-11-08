@@ -4,8 +4,6 @@ import { customerName, vehicleName } from "@/lib/format";
 import { dateOf } from "@/lib/time";
 import { STATUS_LABEL } from "./statuses";
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 export default async function JobsPage() {
   const { supabase } = await requireStaff();

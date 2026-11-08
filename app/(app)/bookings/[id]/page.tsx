@@ -6,22 +6,21 @@ import { dateOf, minutesOfDay } from "@/lib/time";
 import { SubmitButton } from "../../../submit-button";
 import { BookingForm } from "../booking-form";
 import { cancelBooking, openJobCard, updateBooking } from "../actions";
-import { bookingOptions } from "../options";
+import { bookingMechanics, vehicleOption } from "../options";
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 export default async function BookingPage({ params }: PageProps<"/bookings/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase } = await requireStaff();
 
-  const [{ data: b, error }, { vehicles, mechanics }] = await Promise.all([
+  const [{ data: b, error }, mechanics] = await Promise.all([
     supabase.from("bookings").select("*").eq("id", id).maybeSingle(),
-    bookingOptions(supabase),
+    bookingMechanics(supabase),
   ]);
   if (error) throw error;
   if (!b) notFound();
+  const vehicle = await vehicleOption(supabase, b.vehicle_id);
 
   const date = dateOf(b.starts_at);
   return (
@@ -33,7 +32,7 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
         key={b.updated_at}
         action={updateBooking.bind(null, id)}
         updatedAt={b.updated_at}
-        vehicles={vehicles}
+        vehicle={vehicle}
         mechanics={mechanics}
         submitLabel="Save changes"
         defaults={{

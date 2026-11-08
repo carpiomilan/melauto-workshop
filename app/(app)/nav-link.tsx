@@ -1,17 +1,13 @@
-"use client";
-
+import { Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { ActiveNavLink } from "./active-nav-link";
 
-// Pill-style top navigation; the active section is filled teal.
+// Plain link in the instant shell; the teal "you are here" highlight needs the URL, so it
+// streams in a moment later. Same size either way, so nothing shifts.
 export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const active = usePathname().startsWith(href);
   return (
-    <Link
-      href={href}
-      className={`rounded-full px-4 py-1.5 ${active ? "bg-accent text-white" : "text-ink hover:bg-canvas"}`}
-    >
-      {children}
-    </Link>
+    <Suspense fallback={<Link href={href} className="rounded-full px-4 py-1.5 text-ink hover:bg-canvas">{children}</Link>}>
+      <ActiveNavLink href={href}>{children}</ActiveNavLink>
+    </Suspense>
   );
 }

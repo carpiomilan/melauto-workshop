@@ -5,8 +5,9 @@ import { useActionState } from "react";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { hhmm } from "@/lib/time";
 import { SubmitButton } from "../../submit-button";
+import { SearchPicker } from "../search/search-picker";
+import { searchVehicles, type Option } from "../search/actions";
 
-export type VehicleOption = { id: string; label: string };
 export type MechanicOption = { id: string; full_name: string };
 export type BookingDefaults = {
   vehicleId: string;
@@ -23,10 +24,10 @@ const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr${m > 6
 const field = "w-full rounded border border-line px-2 py-1.5";
 
 export function BookingForm({
-  action, vehicles, mechanics, defaults, updatedAt, submitLabel, children,
+  action, vehicle, mechanics, defaults, updatedAt, submitLabel, children,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
-  vehicles: VehicleOption[];
+  vehicle?: Option | null; // the booking's current vehicle, when editing
   mechanics: MechanicOption[];
   defaults: BookingDefaults;
   updatedAt?: string; // set when editing: enables the "someone else saved" check
@@ -41,6 +42,10 @@ export function BookingForm({
     ...state.values,
   };
   const duration = Number(v.duration);
+  // After a failed save, keep the vehicle the user had picked.
+  const chosenVehicle = state.values
+    ? (state.values.vehicle_id ? { id: state.values.vehicle_id, label: state.values.vehicle_id_label ?? "" } : null)
+    : vehicle ?? null;
 
   return (
     <form key={state.n} action={formAction} className="grid max-w-2xl gap-4 p-4 sm:grid-cols-2">
@@ -50,13 +55,16 @@ export function BookingForm({
           {state.error}
         </p>
       )}
-      <label className="flex flex-col gap-1 sm:col-span-2">
+      <div className="flex flex-col gap-1 sm:col-span-2">
         Vehicle
-        <select name="vehicle_id" defaultValue={v.vehicle_id} className={field}>
-          <option value="">(No vehicle yet)</option>
-          {vehicles.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-        </select>
-      </label>
+        <SearchPicker
+          name="vehicle_id"
+          search={searchVehicles}
+          initial={chosenVehicle}
+          placeholder="Type a rego, name or phone…"
+          emptyLabel="No vehicle yet (fine for a phone booking)"
+        />
+      </div>
       <label className="flex flex-col gap-1">
         Date
         <input type="date" name="date" required defaultValue={v.date} className={field} />

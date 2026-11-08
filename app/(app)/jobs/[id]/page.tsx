@@ -2,18 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
-import { SubmitButton } from "../../../submit-button";
 import { addLine, deleteLine, updateJob } from "../actions";
-import { LINE_TYPES, STATUS_LABEL } from "../statuses";
+import { STATUS_LABEL } from "../statuses";
+import { JobLines } from "./job-lines";
 import { JobDetailsForm } from "./job-details-form";
 
-const field = "w-full rounded border border-line px-2 py-1.5";
 const panel = "overflow-hidden rounded border border-line bg-panel";
 const head = "border-t-2 border-t-accent bg-panel-head px-4 py-2 font-bold";
 const ddmmyyyy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "");
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const { id } = await params;
@@ -28,20 +25,16 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   if (error) throw error;
   if (!job) notFound();
 
-  const [products, history] = await Promise.all([
-    supabase.from("products").select("id, item_code, description, retail_price").eq("active", true).order("item_code"),
-    job.vehicle_id
-      ? supabase
-          .from("invoices")
-          .select("id, invoice_number, post_date, odometer, description, total")
-          .eq("vehicle_id", job.vehicle_id)
-          .not("finalised_at", "is", null)
-          .neq("id", id)
-          .order("post_date", { ascending: false })
-          .limit(10)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
-  if (products.error) throw products.error;
+  const history = job.vehicle_id
+    ? await supabase
+        .from("invoices")
+        .select("id, invoice_number, post_date, odometer, description, total")
+        .eq("vehicle_id", job.vehicle_id)
+        .not("finalised_at", "is", null)
+        .neq("id", id)
+        .order("post_date", { ascending: false })
+        .limit(10)
+    : { data: [], error: null };
   if (history.error) throw history.error;
 
   const locked = job.finalised_at !== null;
@@ -49,13 +42,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
   const c = job.customers;
   const v = job.vehicles;
 
-  // Finalised: show the stored totals. Open: an estimate from the stored line subtotal/GST
-  // (B4b does the real maths). Sums in cents to avoid float drift.
-  const cents = (n: number | string | null) => Math.round(Number(n ?? 0) * 100);
-  const sumCents = (pick: (l: (typeof lines)[number]) => number | string | null) => lines.reduce((s, l) => s + cents(pick(l)), 0) / 100;
-  const subtotal = locked ? Number(job.subtotal) : sumCents((l) => l.line_subtotal ?? l.line_amount);
-  const gst = locked ? Number(job.gst) : sumCents((l) => l.line_gst);
-  const total = locked ? Number(job.total) : sumCents((l) => l.line_amount);
+  // Totals: JobLines shows the stored totals when finalised, otherwise an estimate.
   const inc = job.price_includes_tax ? "inc GST" : "ex GST";
 
   return (
@@ -94,81 +81,19 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
 
         <section className={panel}>
           <h2 className={head}>Labour and parts</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-line text-muted">
-                <tr>
-                  <th className="px-3 py-2">Item</th>
-                  <th className="px-3 py-2">Description</th>
-                  <th className="px-3 py-2 text-right">Qty</th>
-                  <th className="px-3 py-2 text-right">Unit ({inc})</th>
-                  <th className="px-3 py-2 text-right">Amount</th>
-                  {!locked && <th className="px-3 py-2" />}
-                </tr>
-              </thead>
-              <tbody>
-                {lines.length === 0 && (
-                  <tr><td colSpan={6} className="px-3 py-3 text-muted">No lines yet.</td></tr>
-                )}
-                {lines.map((l) => (
-                  <tr key={l.id} className="border-b border-line">
-                    <td className="px-3 py-2">
-                      {l.item_code ?? "—"}
-                      {l.line_type && <span className="ml-1 text-xs capitalize text-muted">{l.line_type}</span>}
-                    </td>
-                    <td className="px-3 py-2">{l.description}</td>
-                    <td className="px-3 py-2 text-right">{Number(l.quantity)}</td>
-                    <td className="px-3 py-2 text-right">{money(l.unit_price)}</td>
-                    <td className="px-3 py-2 text-right">{money(l.line_amount)}</td>
-                    {!locked && (
-                      <td className="px-3 py-2 text-right">
-                        <form action={deleteLine.bind(null, id, l.id)}>
-                          <SubmitButton pendingText="…" className="text-red-700 hover:underline">Remove</SubmitButton>
-                        </form>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="text-right">
-                <tr><td colSpan={4} className="px-3 pt-2 text-muted">Subtotal</td><td className="px-3 pt-2">{money(subtotal)}</td></tr>
-                <tr><td colSpan={4} className="px-3 text-muted">GST</td><td className="px-3">{money(gst)}</td></tr>
-                <tr className="font-bold"><td colSpan={4} className="px-3 pb-2">Total{!locked && " (estimate)"}</td><td className="px-3 pb-2">{money(total)}</td></tr>
-              </tfoot>
-            </table>
-          </div>
-          {!locked && (
-            <form action={addLine.bind(null, id)} className="grid gap-2 border-t border-line bg-canvas p-3 sm:grid-cols-[1.4fr_7rem_1.6fr_5rem_7rem_auto] sm:items-end">
-              <label className="flex flex-col gap-1 text-sm">
-                Product
-                <select name="product_id" className={field}>
-                  <option value="">(Custom line)</option>
-                  {products.data.map((p) => (
-                    <option key={p.id} value={p.id}>{p.item_code} — {p.description}{p.retail_price !== null ? ` (${money(p.retail_price)})` : ""}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Type
-                <select name="line_type" defaultValue="labour" className={field} title="Used for custom lines; products keep their own type">
-                  {LINE_TYPES.map((t) => <option key={t} value={t} className="capitalize">{t}</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Description
-                <input name="description" placeholder="Uses the product's if blank" className={field} />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Qty
-                <input name="quantity" required defaultValue="1" inputMode="decimal" className={field} />
-              </label>
-              <label className="flex flex-col gap-1 text-sm">
-                Unit {inc}
-                <input name="unit_price" inputMode="decimal" placeholder="Product price" className={field} />
-              </label>
-              <SubmitButton pendingText="Adding…" className="rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Add</SubmitButton>
-            </form>
-          )}
+          <JobLines
+            lines={lines.map((l) => ({
+              id: l.id, item_code: l.item_code, line_type: l.line_type, description: l.description,
+              quantity: Number(l.quantity), unit_price: Number(l.unit_price), line_amount: Number(l.line_amount),
+              line_subtotal: l.line_subtotal === null ? null : Number(l.line_subtotal),
+              line_gst: l.line_gst === null ? null : Number(l.line_gst),
+            }))}
+            locked={locked}
+            inc={inc}
+            stored={locked ? { subtotal: Number(job.subtotal), gst: Number(job.gst), total: Number(job.total) } : null}
+            addAction={addLine.bind(null, id)}
+            removeAction={deleteLine.bind(null, id)}
+          />
         </section>
       </div>
 

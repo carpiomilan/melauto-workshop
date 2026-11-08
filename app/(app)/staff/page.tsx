@@ -3,8 +3,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AddStaffForm, StaffRowForm } from "./forms";
 import { createStaff, resetPassword, updateStaff } from "./actions";
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 const panel = "overflow-hidden rounded border border-line bg-panel";
 const head = "border-t-2 border-t-accent bg-panel-head px-4 py-2 font-bold";

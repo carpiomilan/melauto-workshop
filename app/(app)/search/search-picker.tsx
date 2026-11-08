@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import type { Option } from "./actions";
+
+/**
+ * Search-as-you-type picker for forms. Submits the chosen id as `name` (and its label as
+ * `${name}_label`, so a failed save can restore it). Fetches only the top matches, so a
+ * page never has to ship thousands of options.
+ */
+export function SearchPicker({
+  name, search, initial, placeholder, emptyLabel,
+}: {
+  name: string;
+  search: (q: string) => Promise<Option[]>;
+  initial?: Option | null;
+  placeholder: string;
+  emptyLabel: string; // what "nothing chosen" means, e.g. "(No vehicle yet)"
+}) {
+  const [chosen, setChosen] = useState<Option | null>(initial ?? null);
+  const [text, setText] = useState("");
+  const [results, setResults] = useState<Option[]>([]);
+  const [answeredFor, setAnsweredFor] = useState(""); // the text the current results belong to
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [searching, startSearch] = useTransition();
+  const listId = useId();
+  const seq = useRef(0);
+
+  useEffect(() => {
+    if (!open || !text.trim()) return;
+    const mine = ++seq.current;
+    const t = setTimeout(() => {
+      startSearch(async () => {
+        const r = await search(text);
+        if (mine === seq.current) { setResults(r); setActive(0); setAnsweredFor(text); } // ignore stale replies
+      });
+    }, 180);
+    return () => clearTimeout(t);
+  }, [text, open, search]);
+
+  function pick(o: Option | null) {
+    setChosen(o);
+    setText("");
+    setResults([]);
+    setOpen(false);
+  }
+
+  return (
+    <div className="relative">
+      <input type="hidden" name={name} value={chosen?.id ?? ""} />
+      <input type="hidden" name={`${name}_label`} value={chosen?.label ?? ""} />
+      {chosen && !open ? (
+        <div className="flex items-center gap-2 rounded border border-line px-2 py-1.5">
+          <span className="flex-1 truncate">{chosen.label}</span>
+          <button type="button" onClick={() => { setOpen(true); }} className="text-sm text-accent hover:underline">Change</button>
+          <button type="button" onClick={() => pick(null)} className="text-sm text-muted hover:underline" aria-label="Clear">✕</button>
+        </div>
+      ) : (
+        <input
+          role="combobox"
+          aria-expanded={open && results.length > 0}
+          aria-controls={listId}
+          autoComplete="off"
+          autoFocus={open && !!chosen}
+          value={text}
+          placeholder={chosen ? `Replacing: ${chosen.label}` : placeholder}
+          onChange={(e) => { setText(e.target.value); setOpen(true); if (!e.target.value.trim()) setResults([]); }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }
+            if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+            if (e.key === "Enter" && results[active]) { e.preventDefault(); pick(results[active]); }
+            if (e.key === "Escape") { setOpen(false); }
+          }}
+          className="w-full rounded border border-line px-2 py-1.5"
+        />
+      )}
+      {open && text.trim() && (
+        <ul id={listId} role="listbox" className={`absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded border border-line bg-panel shadow ${answeredFor !== text ? "opacity-60" : ""}`}>
+          {(searching || answeredFor !== text) && results.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">Searching…</li>}
+          {!searching && answeredFor === text && results.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">No matches</li>}
+          {results.map((o, i) => (
+            <li
+              key={o.id}
+              role="option"
+              aria-selected={i === active}
+              onMouseDown={(e) => { e.preventDefault(); pick(o); }}
+              className={`cursor-pointer px-2 py-1.5 text-sm ${i === active ? "bg-teal-50" : ""}`}
+            >
+              {o.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!chosen && !open && <p className="mt-1 text-xs text-muted">{emptyLabel}</p>}
+    </div>
+  );
+}

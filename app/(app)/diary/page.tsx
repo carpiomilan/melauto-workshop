@@ -4,8 +4,6 @@ import { customerName, DATE } from "@/lib/format";
 import { addDays, formatDay, minutesOfDay, todayISO, zoned } from "@/lib/time";
 import { DiaryBoard, type DiaryBooking } from "./diary-board";
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
   const { supabase } = await requireStaff(); // first: marks the render as per-request before reading the clock

@@ -3,15 +3,13 @@ import { DATE, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
 import { BookingForm } from "../booking-form";
 import { createBooking } from "../actions";
-import { bookingOptions } from "../options";
+import { bookingMechanics } from "../options";
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 export default async function NewBookingPage({ searchParams }: PageProps<"/bookings/new">) {
   const { date, time, staff } = await searchParams;
   const { supabase } = await requireStaff();
-  const { vehicles, mechanics } = await bookingOptions(supabase);
+  const mechanics = await bookingMechanics(supabase);
   const startMin = Number(time);
 
   return (
@@ -19,7 +17,6 @@ export default async function NewBookingPage({ searchParams }: PageProps<"/booki
       <h1 className="border-t-2 border-t-accent bg-panel-head px-4 py-2 text-lg font-bold">New booking</h1>
       <BookingForm
         action={createBooking}
-        vehicles={vehicles}
         mechanics={mechanics}
         submitLabel="Add booking"
         defaults={{

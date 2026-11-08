@@ -50,12 +50,13 @@ export async function updateJob(id: string, prev: FormState, formData: FormData)
 // ponytail: placeholder GST maths for the prototype, matching how the shop prices (GST
 // included): line GST = 1/11 of the line total, in whole cents, unless the product is
 // GST-free. Ex-GST invoices add 10%. B4b owns the real rules and finalising.
-export async function addLine(invoiceId: string, formData: FormData) {
+/** Returns a message instead of throwing, so the job card can show it and keep the form. */
+export async function addLine(invoiceId: string, formData: FormData): Promise<{ error?: string }> {
   if (!UUID.test(invoiceId)) throw new Error("Bad job");
   const productId = String(formData.get("product_id") ?? "");
-  if (productId && !UUID.test(productId)) throw new Error("Bad product");
+  if (productId && !UUID.test(productId)) return { error: "Pick the product again." };
   const qty = Number(formData.get("quantity"));
-  if (!(qty > 0 && qty <= 10_000)) throw new Error("Check the quantity");
+  if (!(qty > 0 && qty <= 10_000)) return { error: "Check the quantity." };
   const lineType = LINE_TYPES.find((t) => t === formData.get("line_type")) ?? "part";
 
   const supabase = await staffClient();
@@ -78,9 +79,9 @@ export async function addLine(invoiceId: string, formData: FormData) {
 
   const priceRaw = text(formData, "unit_price");
   const unitPrice = priceRaw === null ? Number(product?.retail_price ?? NaN) : Number(priceRaw);
-  if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new Error("Enter a price");
+  if (!Number.isFinite(unitPrice) || unitPrice < 0) return { error: "Enter a price (numbers only)." };
   const description = text(formData, "description") ?? product?.description ?? null;
-  if (!description) throw new Error("Enter a description");
+  if (!description) return { error: "Enter a description, or pick a product." };
 
   const unitCents = Math.round(unitPrice * 100);
   const priceCents = Math.round(qty * unitCents); // qty x the price as entered
@@ -113,8 +114,9 @@ export async function addLine(invoiceId: string, formData: FormData) {
     line_gst: gstCents / 100,
     line_amount: amountCents / 100,
   });
-  if (error) throw error;
+  if (error) return { error: /finalised/i.test(error.message) ? "This invoice is finalised and can't be changed." : "Couldn't add the line. Try again." };
   revalidatePath(`/jobs/${invoiceId}`);
+  return {};
 }
 
 export async function deleteLine(invoiceId: string, lineId: string) {

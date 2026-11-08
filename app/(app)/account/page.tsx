@@ -2,8 +2,6 @@ import { requireStaff } from "@/lib/staff";
 import { ChangePasswordForm } from "../staff/forms";
 import { changeOwnPassword } from "../staff/actions";
 
-// Per-user, uncached page: render per request (the layout's opt-out doesn't carry down).
-export const instant = false;
 
 export default async function AccountPage() {
   const { staff } = await requireStaff();
