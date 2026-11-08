@@ -13,6 +13,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
   const dueOnly = rawDue === "1";
   const today = todayISO();
   const in30Days = addDays(today, 30);
+  const since = addDays(today, -180); // older dates are stale imports from WS, and would crowd out the upcoming ones
 
   let q = supabase
     .from("vehicles")
@@ -20,7 +21,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
     .limit(200);
 
   q = dueOnly
-    ? q.not("next_service", "is", null).lte("next_service", in30Days).order("next_service", { ascending: true })
+    ? q.gte("next_service", since).lte("next_service", in30Days).order("next_service", { ascending: true })
     : q.order("rego");
 
   const { data: vehicles, error } = await q;
@@ -53,7 +54,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
       </div>
       {dueOnly && (
         <p className="border-b border-line bg-canvas px-4 py-2 text-sm text-muted">
-          Vehicles with a next service date due or overdue in the next 30 days (up to {ddmmyyyy(in30Days)}). Read-only list — no reminders are sent.
+          Next service date between {ddmmyyyy(since)} (up to 6 months overdue) and {ddmmyyyy(in30Days)}. Older dates are not shown. Read-only list — no reminders are sent.
         </p>
       )}
       {vehicles.length === 0 ? (
