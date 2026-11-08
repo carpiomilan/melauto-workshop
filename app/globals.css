@@ -42,7 +42,9 @@ th, td.text-right, dd.text-right, tfoot td {
 }
 
 /* On phones, a table in a sideways-scroll area keeps a readable width (swipe across)
-   instead of squashing its columns until IDs and dates break. */
-.overflow-x-auto > table {
-  min-width: 36rem;
+   instead of squashing its columns until IDs and dates break. Wider screens fit as is. */
+@media (max-width: 767px) {
+  .overflow-x-auto > table {
+    min-width: 36rem;
+  }
 }

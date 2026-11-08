@@ -17,7 +17,7 @@ export function DiaryWeek({
 
   return (
     <div className="overflow-x-auto border-t border-line">
-      <div className="grid min-w-[56rem] grid-cols-7">
+      <div className="grid min-w-[48rem] grid-cols-7">
         {days.map((day) => {
           const isToday = day === today;
           const dayBookings = bookings.filter((b) => b.date === day);
@@ -50,7 +50,7 @@ export function DiaryWeek({
                     href={`/bookings/${b.id}`}
                     className="rounded border-l-4 border-accent bg-teal-50 px-2 py-1 text-xs shadow-sm hover:bg-teal-100"
                   >
-                    <span className="font-bold">
+                    <span className="whitespace-nowrap font-bold">
                       {slotLabel(b.startMin)}–{slotLabel(b.endMin)}
                     </span>{" "}
                     {b.rego && <span className="font-bold">{b.rego}</span>}

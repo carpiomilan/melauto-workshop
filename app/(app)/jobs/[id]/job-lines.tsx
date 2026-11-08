@@ -123,9 +123,9 @@ export function JobLines({
         </table>
       </div>
       {!locked && (
-        <form key={formKey} action={add} className="grid gap-2 border-t border-line bg-canvas p-3 sm:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto] sm:items-end">
-          {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-sm sm:col-span-6">{error}</p>}
-          <div className="flex min-w-0 flex-col gap-1 text-sm">
+        <form key={formKey} action={add} className="grid grid-cols-2 items-end gap-2 border-t border-line bg-canvas p-3 lg:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto]">
+          {error && <p role="alert" className="col-span-2 rounded border border-red-300 bg-red-50 p-2 text-sm lg:col-span-6">{error}</p>}
+          <div className="col-span-2 flex min-w-0 flex-col gap-1 text-sm lg:col-span-1">
             Product
             <SearchPicker name="product_id" search={searchProducts} placeholder="Type an item code or name…" emptyLabel="Or leave blank for a custom line" />
           </div>

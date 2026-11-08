@@ -44,7 +44,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid content-start gap-4">
           <section className={panel}>
             <div className={`${head} flex flex-wrap items-center gap-3`}>

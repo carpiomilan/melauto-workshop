@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, createCreditNote, deleteLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, createCreditNote, deleteLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
 import { FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
@@ -45,7 +45,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
   const isInvoice = job.doc_type === "invoice";
   const isCredit = job.doc_type === "credit_note";
   const [payments, credits, parent] = await Promise.all([
-    locked && (isInvoice || isCredit)
+    isInvoice || (isCredit && locked)
       ? supabase.from("payments").select("id, paid_on, amount, method, reference").eq("invoice_id", id).order("paid_on").order("created_at")
       : { data: [], error: null },
     isInvoice && locked
@@ -60,6 +60,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
   // refunded part excludes what it took off its invoice.
   const credited = credits.data!.filter((cn) => cn.finalised_at).reduce((s, cn) => s + Number(cn.credit_applied), 0);
   const settled = Number(job.total) - Number(job.balance_due) - (isCredit ? Number(job.credit_applied) : credited);
+  const deposits = !locked ? payments.data!.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0) / 100 : 0;
   const voidable = locked && isInvoice && !job.voided && !job.imported_id && !job.xero_invoice_id
     && Number(job.balance_due) === Number(job.total) && payments.data!.length === 0 && !credits.data!.some((cn) => cn.finalised_at);
   const lines = [...job.invoice_lines].sort((a, b) => a.line_no - b.line_no);
@@ -89,7 +90,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
         </span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid content-start gap-4">
           <section className={panel}>
             <div className={`${head} flex flex-wrap items-center gap-2`}>
@@ -149,16 +150,48 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
             {!locked && (isInvoice || isCredit) && !job.voided && (
               <div className="border-t border-line">
                 {canTakeMoney ? (
-                  <FinaliseForm action={finaliseJob.bind(null, id)} totalCents={lineTotalCents} totalLabel={money(lineTotalCents / 100)} credit={isCredit} />
+                  <FinaliseForm action={finaliseJob.bind(null, id)} totalCents={lineTotalCents} totalLabel={money(lineTotalCents / 100)} credit={isCredit}
+                    depositsLabel={deposits > 0 ? money(deposits) : undefined} />
                 ) : (
                   <p className="p-4 text-sm text-muted">An advisor or admin finalises the invoice when the job is done.</p>
                 )}
               </div>
             )}
+            {!locked && job.doc_type === "quote" && !job.voided && (
+              <form action={convertQuote.bind(null, id)} className="flex flex-wrap items-center gap-3 border-t border-line p-4">
+                <button className="rounded bg-accent px-4 py-1.5 font-bold text-white hover:bg-accent-dark">Turn into job card</button>
+                <span className="text-sm text-muted">Customer accepted? It keeps this number and its lines.</span>
+              </form>
+            )}
           </section>
         </div>
 
         <aside className="grid content-start gap-4">
+          {!locked && isInvoice && !job.voided && (canTakeMoney || payments.data!.length > 0) && (
+            <section className={panel}>
+              <h2 className={head}>Deposits</h2>
+              {payments.data!.length > 0 ? (
+                <ul className="text-sm">
+                  {payments.data!.map((p) => (
+                    <li key={p.id} className="flex items-center gap-2 border-b border-line px-4 py-1.5">
+                      <span className="shrink-0 whitespace-nowrap">{ddmmyyyy(p.paid_on)}</span>
+                      <span className="min-w-0 text-muted">{PAYMENT_METHODS.find(([m]) => m === p.method)?.[1] ?? p.method}{p.reference ? ` · ${p.reference}` : ""}</span>
+                      <span className="ml-auto shrink-0 whitespace-nowrap">{money(p.amount)}</span>
+                      {staff?.role === "admin" && (
+                        <form action={deletePayment.bind(null, id, p.id)}>
+                          <button className="text-xs text-muted hover:text-red-700" aria-label="Remove deposit" title="Remove (entered by mistake)">✕</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                  <li className="flex px-4 py-1.5 font-bold">Total deposits<span className="ml-auto whitespace-nowrap">{money(deposits)}</span></li>
+                </ul>
+              ) : (
+                <p className="px-4 pt-3 text-sm text-muted">No deposit taken.</p>
+              )}
+              {canTakeMoney && <PaymentForm action={recordPayment.bind(null, id)} balance="0" today={todayISO()} deposit />}
+            </section>
+          )}
           {!locked && !job.voided && canTakeMoney && (
             <section className={panel}>
               <h2 className={head}>Void {job.doc_type === "quote" ? "quote" : isCredit ? "credit note" : "job card"}</h2>

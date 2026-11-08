@@ -256,3 +256,23 @@ export async function createCreditNote(invoiceId: string) {
   revalidatePath(`/jobs/${invoiceId}`);
   redirect(`/jobs/${cn.id}`);
 }
+
+/** Turns an open quote into a job card, keeping its number and lines. Any staff. */
+export async function convertQuote(id: string) {
+  if (!UUID.test(id)) throw new Error("Bad quote");
+  const supabase = await staffClient();
+  const { data, error } = await supabase
+    .from("invoices")
+    .update({ doc_type: "invoice", job_status: "booked" })
+    .eq("id", id)
+    .eq("doc_type", "quote")
+    .is("finalised_at", null)
+    .eq("voided", false)
+    .select("id");
+  if (error) throw new Error(dbMessage(error, "Couldn't turn the quote into a job card."));
+  if (data.length === 0) throw new Error("This quote has already been changed. Reload to see it.");
+  revalidatePath(`/jobs/${id}`);
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  redirect(`/jobs/${id}`);
+}

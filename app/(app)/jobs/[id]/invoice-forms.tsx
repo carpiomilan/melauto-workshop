@@ -18,7 +18,7 @@ function Message({ state }: { state: FormState }) {
 }
 
 /** Turns the job card into a tax invoice. Asks once, because it can't be undone. */
-export function FinaliseForm({ action, totalCents, totalLabel, credit = false }: { action: Action; totalCents: number; totalLabel: string; credit?: boolean }) {
+export function FinaliseForm({ action, totalCents, totalLabel, credit = false, depositsLabel }: { action: Action; totalCents: number; totalLabel: string; credit?: boolean; depositsLabel?: string }) {
   const what = credit ? "credit note" : "invoice";
   const [state, formAction] = useActionState(action, initialFormState);
   return (
@@ -35,14 +35,16 @@ export function FinaliseForm({ action, totalCents, totalLabel, credit = false }:
         <SubmitButton pendingText="Finalising…" className="rounded bg-accent px-4 py-1.5 font-bold text-white hover:bg-accent-dark">
           Finalise {what} ({totalLabel})
         </SubmitButton>
-        <span className="text-sm text-muted">Totals, invoice number and today&apos;s date are set when you finalise.</span>
+        <span className="text-sm text-muted">
+          Totals, invoice number and today&apos;s date are set when you finalise.{depositsLabel && ` Deposits of ${depositsLabel} come off the balance.`}
+        </span>
       </div>
     </form>
   );
 }
 
 /** Records a payment. Defaults to paying off the balance today. */
-export function PaymentForm({ action, balance, today, refund = false }: { action: Action; balance: string; today: string; refund?: boolean }) {
+export function PaymentForm({ action, balance, today, refund = false, deposit = false }: { action: Action; balance: string; today: string; refund?: boolean; deposit?: boolean }) {
   const [state, formAction] = useActionState(action, initialFormState);
   const v = state.values ?? {};
   return (
@@ -57,16 +59,16 @@ export function PaymentForm({ action, balance, today, refund = false }: { action
             {PAYMENT_METHODS.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1">Date
+        <label className="col-span-2 flex flex-col gap-1">Date
           <input name="paid_on" type="date" max={today} defaultValue={v.paid_on ?? today} className={field} />
         </label>
-        <label className="flex flex-col gap-1">Reference
+        <label className="col-span-2 flex flex-col gap-1">Reference
           <input name="reference" maxLength={80} defaultValue={v.reference ?? ""} placeholder="Optional" className={field} />
         </label>
       </div>
       <div className="flex items-center gap-3">
         <SubmitButton pendingText="Recording…" className="rounded bg-accent px-3 py-1.5 text-white hover:bg-accent-dark">
-          {refund ? "Record refund paid" : "Record payment"}
+          {refund ? "Record refund paid" : deposit ? "Record deposit" : "Record payment"}
         </SubmitButton>
         <span className="text-xs text-muted">{refund ? "Money paid back to the customer." : "A refund is a negative amount."}</span>
       </div>

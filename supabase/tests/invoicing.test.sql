@@ -102,8 +102,8 @@ select throws_ok($$ insert into public.payments (invoice_id, amount, method)
                     values ('e0000000-0000-4000-8000-000000000003', 50, 'cash') $$,
   'P0001', 'That''s more than the balance owing.', 'cannot pay more than is owing');
 select throws_ok($$ insert into public.payments (invoice_id, amount, method)
-                    values ('d0000000-0000-4000-8000-000000000004', 10, 'cash') $$,
-  'P0001', null, 'cannot take a payment on an open job card');
+                    values ('d0000000-0000-4000-8000-000000000005', 10, 'cash') $$,
+  'P0001', null, 'cannot take a payment on a quote (open job cards take deposits: deposits.test.sql)');
 insert into public.payments (id, invoice_id, amount, method)
 values ('f0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000003', -40.00, 'eftpos');
 select is((select balance_due from public.invoices where id = 'e0000000-0000-4000-8000-000000000003'),
