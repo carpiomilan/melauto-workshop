@@ -103,7 +103,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           <div className="p-4 text-sm">
             {c ? (
               <>
-                <p className="font-bold">{customerName(c)}</p>
+                <Link href={`/customers/${c.id}`} className="font-bold text-accent hover:underline">{customerName(c)}</Link>
                 {c.mobile && <p>Mobile: {c.mobile}</p>}
                 {c.phone && <p>Phone: {c.phone}</p>}
                 {c.email && <p>{c.email}</p>}
@@ -118,7 +118,7 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
           <div className="p-4 text-sm">
             {v ? (
               <>
-                <p className="text-lg font-bold">{v.rego}</p>
+                <Link href={`/vehicles/${v.id}`} className="text-lg font-bold text-accent hover:underline">{v.rego ?? "No rego"}</Link>
                 <p>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</p>
                 {v.vin && <p className="text-muted">VIN {v.vin}</p>}
                 {v.next_service && <p className="mt-1">Next service due {ddmmyyyy(v.next_service)}</p>}

@@ -208,6 +208,9 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Last active admin can't be demoted/deactivated/deleted (trigger) | Admins now manage staff; prevents lock-out |
 
 | 2026-11-08 | Speed pass: no `instant = false`; `app/(app)/loading.tsx` boundary + static header (per-user bits in Suspense); `requireStaff` wrapped in React `cache`; search-as-you-type pickers (`app/(app)/search/`) instead of full dropdowns; job card lines via `useOptimistic` | Clicks change the screen in ~8 ms instead of blocking; job card 154→9 KB, new booking 104→5 KB on real-size data |
+| 2026-11-08 | B4a duplicate rules: same VIN blocks (it's the same car: open it, use Change owner); same rego (current or past) warns with a "different car" tick; same mobile/phone/email warns with a "new customer" tick | VIN is the key; plates move between cars; families share phones |
+| 2026-11-08 | Change owner moves the vehicle only; past invoices keep the customer they were billed to | Ownership history stays truthful (same rule as the import) |
+| 2026-11-08 | Customer search uses a generated `customers.search_name` column (migration `…020738`) | One ilike covers "first last", "last" and company names |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 
@@ -225,6 +228,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **B4a done (2026-11-08), local; live once migration `20261108020738_customer_search_name` is pushed and deployed.** Header search (rego, old rego, VIN, name, phone, email, invoice/job number) → `/search`; customer and vehicle pages (edit, conflict-safe; invoices; service history across owners; previous regos); add customer/vehicle with duplicate checks; change owner; walk-in flow from the booking picker (new customer → new vehicle → back to the booking with it chosen); job card links to both. Next: **B4b invoicing** `[Opus / high]`.
 - **B1b done and live.** Migration `20261107114139_staff_and_roles` pushed to the remote
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
   "Melandro" created, production deployed (https://workshop-coral-five.vercel.app,
@@ -352,6 +356,7 @@ that in §6 so the next Claude session reviews the diff.
 6. Answer the open questions in `PLAN.md` §6.
 
 ### Done (recent, keep about 10, older lives in git)
+- 2026-11-08 — B4a: search, customer and vehicle pages, duplicate checks, change owner, walk-in booking flow (verified in the browser on fake data; 48 pgTAP, build clean).
 - 2026-11-07 — Wrote `PLAN.md` (extraction strategy, MVP scope, traps, stack, Xero).
 - 2026-11-07 — Created this file as the cross-agent handover.
 - 2026-11-07 — Initialised git. `.gitignore` excludes secrets and `exports/`, since
@@ -529,3 +534,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-08 · Claude Code / Opus 5.5 · Ran the import against live (user typed the DB
   password in a terminal tab; psql from the local Supabase container, piped in because the
   terminal tool rejects `docker exec … < file`). All checks matched to the cent.
+- 2026-11-08 · Claude Code / Opus 5.5 · B4a built and tested on fake data. · Gotcha: Next 16 keeps a visited page mounted (Activity), so returning to `/bookings/new` with a new `?vehicle=` kept the old picker state. Prefilled "new" forms are now keyed on their prefill (`key={vehicle?.id}` etc.); do the same for any new prefilled form. Edit forms keyed on `updated_at` lose the "Saved." note on remount (same as the job card); fine for now. `make-local-staff.mjs` must run from the project folder.

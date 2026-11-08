@@ -160,6 +160,7 @@ export type Database = {
           postcode: string | null
           preferred_contact: string
           price_level: number
+          search_name: string | null
           source: string | null
           state: string | null
           suburb: string | null
@@ -197,6 +198,7 @@ export type Database = {
           postcode?: string | null
           preferred_contact?: string
           price_level?: number
+          search_name?: string | null
           source?: string | null
           state?: string | null
           suburb?: string | null
@@ -234,6 +236,7 @@ export type Database = {
           postcode?: string | null
           preferred_contact?: string
           price_level?: number
+          search_name?: string | null
           source?: string | null
           state?: string | null
           suburb?: string | null

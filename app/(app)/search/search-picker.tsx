@@ -9,13 +9,14 @@ import type { Option } from "./actions";
  * page never has to ship thousands of options.
  */
 export function SearchPicker({
-  name, search, initial, placeholder, emptyLabel,
+  name, search, initial, placeholder, emptyLabel, footer,
 }: {
   name: string;
   search: (q: string) => Promise<Option[]>;
   initial?: Option | null;
   placeholder: string;
   emptyLabel: string; // what "nothing chosen" means, e.g. "(No vehicle yet)"
+  footer?: React.ReactNode; // e.g. an "add new" link, shown under the results
 }) {
   const [chosen, setChosen] = useState<Option | null>(initial ?? null);
   const [text, setText] = useState("");
@@ -81,6 +82,7 @@ export function SearchPicker({
         <ul id={listId} role="listbox" className={`absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded border border-line bg-panel shadow ${answeredFor !== text ? "opacity-60" : ""}`}>
           {(searching || answeredFor !== text) && results.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">Searching…</li>}
           {!searching && answeredFor === text && results.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">No matches</li>}
+          {footer && <li className="border-b border-line px-2 py-1.5 text-sm" onMouseDown={(e) => e.preventDefault()}>{footer}</li>}
           {results.map((o, i) => (
             <li
               key={o.id}

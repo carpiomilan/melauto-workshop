@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Form from "next/form";
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { logout } from "../login/actions";
@@ -23,6 +24,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <AdminLink />
           </Suspense>
         </nav>
+        <Form action="/search" role="search" className="ml-4 max-w-md flex-1">
+          <input
+            name="q"
+            type="search"
+            placeholder="Search rego, name, phone, VIN, invoice…"
+            aria-label="Search"
+            className="w-full rounded-full border border-line bg-canvas px-4 py-1.5 text-sm"
+          />
+        </Form>
         <div className="ml-auto flex items-center gap-3 text-sm text-muted">
           <Suspense fallback={<span className="inline-block h-4 w-32 animate-pulse rounded bg-canvas" />}>
             <WhoAmI />

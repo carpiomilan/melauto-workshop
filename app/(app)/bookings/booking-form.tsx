@@ -20,6 +20,7 @@ export type BookingDefaults = {
 };
 
 const DURATIONS = [30, 60, 90, 120, 180, 240, 480];
+const toMinutes = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + (m || 0); };
 const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr${m > 60 ? "s" : ""}`.replace(".5 hrs", "½ hrs"));
 const field = "w-full rounded border border-line px-2 py-1.5";
 
@@ -63,6 +64,14 @@ export function BookingForm({
           initial={chosenVehicle}
           placeholder="Type a rego, name or phone…"
           emptyLabel="No vehicle yet (fine for a phone booking)"
+          footer={
+            <Link
+              href={`/customers/new?return_to=${encodeURIComponent(`/vehicles/new?return_to=${encodeURIComponent(`/bookings/new?date=${v.date}&time=${toMinutes(v.time)}${v.staff_id ? `&staff=${v.staff_id}` : ""}`)}`)}`}
+              className="text-accent hover:underline"
+            >
+              + New customer &amp; vehicle (walk-in)
+            </Link>
+          }
         />
       </div>
       <label className="flex flex-col gap-1">

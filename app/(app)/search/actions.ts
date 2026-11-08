@@ -52,6 +52,23 @@ export async function searchVehicles(query: string): Promise<Option[]> {
   }));
 }
 
+/** Customers by name, phone or email. Top 15. */
+export async function searchCustomers(query: string): Promise<Option[]> {
+  const q = clean(query);
+  if (!q) return [];
+  const supabase = await staffClient();
+  const digits = q.replace(/\D/g, "");
+  const { data, error } = await supabase
+    .from("customers")
+    .select("id, first_name, last_name, company_name, mobile, suburb")
+    .or([`search_name.ilike.%${q.toLowerCase()}%`,
+         ...(digits.length >= 4 ? [`mobile_digits.like.%${digits}%`, `phone_digits.like.%${digits}%`] : [])].join(","))
+    .order("search_name")
+    .limit(15);
+  if (error) throw error;
+  return data.map((c) => ({ id: c.id, label: [customerName(c), c.mobile, c.suburb].filter(Boolean).join(" · ") }));
+}
+
 /** Active products by item code or description. Top 20. */
 export async function searchProducts(query: string): Promise<Option[]> {
   const q = clean(query);

@@ -7,6 +7,7 @@ export type FormState = {
   error?: string;
   conflict?: boolean; // someone else saved this record since it was opened
   ok?: string; // success message to show
+  matches?: { href: string; label: string }[]; // possible duplicates to show with the error
   values?: Record<string, string>;
 };
 
