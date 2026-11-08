@@ -358,6 +358,10 @@ def main():
         ids = ",".join(q(x) for x in finalise[i:i + 1000])
         sql.append("update public.invoices set finalised_at = (post_date + time '17:00') at time zone 'Australia/Melbourne' "
                    f"where id in ({ids});")
+    # WS notes are rich-text HTML; store them as plain text (migration …150823_html_notes_to_text).
+    sql.append("update public.invoices set notes = private.html_to_text(notes), "
+               "job_card_notes = private.html_to_text(job_card_notes) "
+               "where notes ~ '[<&]' or job_card_notes ~ '[<&]';")
     checks = {
         "select count(*) from public.customers": len(customers),
         "select count(*) from public.vehicles": len(vehicles),
