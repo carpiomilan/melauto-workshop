@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
+import { todayISO } from "@/lib/time";
 import { STATUS_LABEL } from "../../jobs/statuses";
 import { ChangeOwnerForm, VehicleForm } from "../vehicle-form";
 import { changeOwner, updateVehicle } from "../actions";
@@ -30,7 +31,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
   if (!v.data) notFound();
   const car = v.data;
   const owner = car.customers;
-  const due = car.next_service && car.next_service < new Date().toISOString().slice(0, 10);
+  const due = car.next_service && car.next_service < todayISO();
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">

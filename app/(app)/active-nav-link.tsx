@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 // Pill-style nav link, filled teal when its section is open. Reads the URL, so it sits
 // inside Suspense (see nav-link.tsx).
 export function ActiveNavLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const active = usePathname().startsWith(href);
+  const path = href.split("?")[0];
+  const active = usePathname().startsWith(path);
   return (
     <Link
       href={href}

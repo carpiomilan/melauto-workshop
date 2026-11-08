@@ -20,6 +20,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <nav className="flex gap-1">
           <NavLink href="/diary">Booking Diary</NavLink>
           <NavLink href="/jobs">Jobs</NavLink>
+          <NavLink href="/vehicles?due=1">Service due</NavLink>
           <Suspense>
             <AdminLink />
           </Suspense>
