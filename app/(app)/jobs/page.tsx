@@ -108,7 +108,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
                       <Link href={`/bookings/${b.id}`} className="font-bold text-accent hover:underline">
                         {ddmmyyyy(dateOf(b.starts_at))} · {formatTime(b.starts_at)}
                       </Link>
-                      {b.title && <div className="text-muted">{b.title}</div>}
+                      {b.title && <div className="min-w-48 whitespace-normal text-muted">{b.title}</div>}
                     </td>
                     <td className="px-4 py-2">
                       {b.vehicle_id && b.vehicles ? (
@@ -120,7 +120,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
                         <Link href={`/customers/${b.customer_id}`} className="text-accent hover:underline">{customerName(b.customers)}</Link>
                       ) : "—"}
                     </td>
-                    <td className="px-4 py-2">{b.staff?.full_name ?? "Unassigned"}</td>
+                    <td className="px-4 py-2">{b.staff?.full_name ?? <span className="whitespace-nowrap">Unassigned</span>}</td>
                     <td className="px-4 py-2">
                       {b.invoice_id ? (
                         <Link href={`/jobs/${b.invoice_id}`} className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-teal-50">

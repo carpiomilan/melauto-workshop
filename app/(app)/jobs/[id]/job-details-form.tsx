@@ -5,7 +5,7 @@ import { initialFormState, type FormState } from "@/lib/form-state";
 import { SubmitButton } from "../../../submit-button";
 import { JOB_STATUSES } from "../statuses";
 
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 
 type Defaults = { job_status: string; odometer: string; description: string; job_card_notes: string };
 

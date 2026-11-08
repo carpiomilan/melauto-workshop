@@ -48,12 +48,13 @@ export function SearchPicker({
   }
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <input type="hidden" name={name} value={chosen?.id ?? ""} />
       <input type="hidden" name={`${name}_label`} value={chosen?.label ?? ""} />
       {chosen && !open ? (
         <div className="flex items-center gap-2 rounded border border-line px-2 py-1.5">
-          <span className="flex-1 truncate">{chosen.label}</span>
+          {/* w-0 + flex-1: the label fills the space but never sets the form's minimum width. */}
+          <span className="w-0 min-w-0 flex-1 truncate" title={chosen.label}>{chosen.label}</span>
           <button type="button" onClick={() => { setOpen(true); }} className="text-sm text-accent hover:underline">Change</button>
           <button type="button" onClick={() => pick(null)} className="text-sm text-muted hover:underline" aria-label="Clear">✕</button>
         </div>

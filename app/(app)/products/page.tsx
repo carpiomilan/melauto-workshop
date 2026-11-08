@@ -40,7 +40,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
     <section className={panel}>
       <div className={`${head} flex flex-wrap items-center gap-3`}>
         <h1 className="text-lg">Products &amp; Labour</h1>
-        <form className="flex gap-1 text-sm font-normal">
+        <form className="flex min-w-0 gap-1 text-sm font-normal">
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           <input
             name="q"
@@ -48,7 +48,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             defaultValue={q}
             placeholder="Filter code or description…"
             aria-label="Filter products"
-            className="w-56 rounded border border-line bg-panel px-2.5 py-1"
+            className="w-56 min-w-0 rounded border border-line bg-panel px-2.5 py-1"
           />
           <button className="rounded border border-line bg-btn px-2.5 py-1 hover:bg-btn-active">Find</button>
           {q && (
@@ -92,10 +92,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                 <tr key={p.id} className="border-b border-line last:border-b-0 hover:bg-canvas">
                   <td className="whitespace-nowrap px-4 py-2 font-bold">{p.item_code}</td>
                   <td className="px-4 py-2">{p.description || "—"}</td>
-                  <td className="px-4 py-2 capitalize">{p.product_type}</td>
+                  <td className="whitespace-nowrap px-4 py-2 capitalize">{p.product_type}</td>
                   <td className="px-4 py-2 text-muted">{p.brand || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-2 text-right">{p.retail_price !== null ? money(p.retail_price) : "—"}</td>
-                  <td className="px-4 py-2 text-muted">{p.gst_free ? "GST-free" : "GST"}</td>
+                  <td className="whitespace-nowrap px-4 py-2 text-muted">{p.gst_free ? "GST-free" : "GST"}</td>
                 </tr>
               ))}
             </tbody>

@@ -20,7 +20,7 @@ export type Line = {
 };
 type Change = { type: "add"; line: Line } | { type: "remove"; id: string };
 
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 const cents = (n: number | null) => Math.round(Number(n ?? 0) * 100);
 
 /**
@@ -93,7 +93,7 @@ export function JobLines({
               <tr key={l.id} className={`border-b border-line ${l.pending ? "text-muted" : ""}`}>
                 <td className="px-3 py-2">
                   {l.item_code ?? "—"}
-                  {l.line_type && <span className="ml-1 text-xs capitalize text-muted">{l.line_type}</span>}
+                  {l.line_type && <span className="ml-1 whitespace-nowrap text-xs capitalize text-muted">{l.line_type}</span>}
                 </td>
                 <td className="px-3 py-2">{l.description}</td>
                 <td className="px-3 py-2 text-right">{Number(l.quantity)}</td>
@@ -123,9 +123,9 @@ export function JobLines({
         </table>
       </div>
       {!locked && (
-        <form key={formKey} action={add} className="grid gap-2 border-t border-line bg-canvas p-3 sm:grid-cols-[1.6fr_7rem_1.4fr_5rem_7rem_auto] sm:items-end">
+        <form key={formKey} action={add} className="grid gap-2 border-t border-line bg-canvas p-3 sm:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto] sm:items-end">
           {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-sm sm:col-span-6">{error}</p>}
-          <div className="flex flex-col gap-1 text-sm">
+          <div className="flex min-w-0 flex-col gap-1 text-sm">
             Product
             <SearchPicker name="product_id" search={searchProducts} placeholder="Type an item code or name…" emptyLabel="Or leave blank for a custom line" />
           </div>

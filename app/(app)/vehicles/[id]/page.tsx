@@ -71,7 +71,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
             {history.data!.length === 0 ? (
               <p className="p-4 text-sm text-muted">No jobs yet.</p>
             ) : (
-              <table className="w-full text-left text-sm">
+              <div className="overflow-x-auto"><table className="w-full text-left text-sm">
                 <tbody>
                   {history.data!.map((i) => (
                     <tr key={i.id} className="border-b border-line align-top last:border-b-0 hover:bg-canvas">
@@ -93,7 +93,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </section>
         </div>

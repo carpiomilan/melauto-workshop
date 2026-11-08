@@ -9,7 +9,7 @@ export type CustomerValues = Record<
   "customer_type" | "first_name" | "last_name" | "company_name" | "mobile" | "phone" | "email" | "address1" |
   "suburb" | "state" | "postcode" | "preferred_contact" | "cash_or_account" | "abn" | "notes", string>;
 
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 const label = "flex flex-col gap-1 text-sm";
 
 /** Add or edit a customer. Keeps typed input on errors; warns about likely duplicates. */

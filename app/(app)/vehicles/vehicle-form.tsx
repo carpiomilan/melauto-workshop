@@ -11,7 +11,7 @@ export type VehicleValues = Record<
   "rego" | "rego_state" | "vin" | "make" | "model" | "year" | "colour" | "odometer" | "next_service" | "next_service_km" | "notes", string>;
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 const label = "flex flex-col gap-1 text-sm";
 
 function Message({ state, savedMessage }: { state: FormState; savedMessage?: string }) {

@@ -24,4 +24,25 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  /* Long words, emails and codes wrap instead of pushing the layout out. */
+  overflow-wrap: break-word;
+}
+
+/* In tables and lists a long unbroken string must not set the column width either.
+   Money and dates that must stay on one line use whitespace-nowrap. */
+td, th, dd, li {
+  overflow-wrap: anywhere;
+}
+
+/* ...except money, quantities, headers and totals: right-aligned by convention in this app,
+   and they must never break mid-number. */
+th, td.text-right, dd.text-right, tfoot td {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* On phones, a table in a sideways-scroll area keeps a readable width (swipe across)
+   instead of squashing its columns until IDs and dates break. */
+.overflow-x-auto > table {
+  min-width: 36rem;
 }

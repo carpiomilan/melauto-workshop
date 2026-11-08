@@ -68,7 +68,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             {invoices.data!.length === 0 ? (
               <p className="p-4 text-sm text-muted">No invoices yet.</p>
             ) : (
-              <table className="w-full text-left text-sm">
+              <div className="overflow-x-auto"><table className="w-full text-left text-sm">
                 <tbody>
                   {invoices.data!.map((i) => (
                     <tr key={i.id} className="border-b border-line last:border-b-0 hover:bg-canvas">
@@ -92,7 +92,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </section>
         </div>

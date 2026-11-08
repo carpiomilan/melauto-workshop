@@ -5,7 +5,7 @@ import { initialFormState, type FormState } from "@/lib/form-state";
 import { SubmitButton } from "../../submit-button";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 const ROLES = [["mechanic", "Mechanic"], ["advisor", "Advisor (front counter)"], ["admin", "Admin"]] as const;
 
 function Message({ state }: { state: FormState }) {

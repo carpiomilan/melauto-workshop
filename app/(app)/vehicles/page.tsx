@@ -44,7 +44,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
     <section className={panel}>
       <div className={`${head} flex flex-wrap items-center gap-3`}>
         <h1 className="text-lg">{dueOnly ? "Service due" : "Vehicles"}</h1>
-        <form className="flex items-center gap-1 text-sm font-normal">
+        <form className="flex min-w-0 items-center gap-1 text-sm font-normal">
           {dueOnly && <input type="hidden" name="due" value="1" />}
           <input
             name="q"
@@ -52,7 +52,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
             defaultValue={q}
             placeholder="Filter rego, VIN, make, model…"
             aria-label="Filter vehicles"
-            className="w-56 rounded border border-line bg-panel px-2.5 py-1"
+            className="w-56 min-w-0 rounded border border-line bg-panel px-2.5 py-1"
           />
           <button className="rounded border border-line bg-btn px-2.5 py-1 hover:bg-btn-active">Find</button>
           {q && (

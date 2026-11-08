@@ -22,7 +22,7 @@ export type BookingDefaults = {
 const DURATIONS = [30, 60, 90, 120, 180, 240, 480];
 const toMinutes = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + (m || 0); };
 const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr${m > 60 ? "s" : ""}`.replace(".5 hrs", "½ hrs"));
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 
 export function BookingForm({
   action, vehicle, mechanics, defaults, updatedAt, saved, submitLabel, children,

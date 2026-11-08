@@ -183,9 +183,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                 <ul className="mt-2 border-t border-line text-sm">
                   {payments.data!.map((p) => (
                     <li key={p.id} className="flex items-center gap-2 border-b border-line px-4 py-1.5 last:border-b-0">
-                      <span>{ddmmyyyy(p.paid_on)}</span>
-                      <span className="text-muted">{PAYMENT_METHODS.find(([m]) => m === p.method)?.[1] ?? p.method}{p.reference ? ` · ${p.reference}` : ""}</span>
-                      <span className="ml-auto">{money(p.amount)}</span>
+                      <span className="shrink-0 whitespace-nowrap">{ddmmyyyy(p.paid_on)}</span>
+                      <span className="min-w-0 text-muted">{PAYMENT_METHODS.find(([m]) => m === p.method)?.[1] ?? p.method}{p.reference ? ` · ${p.reference}` : ""}</span>
+                      <span className="ml-auto shrink-0 whitespace-nowrap">{money(p.amount)}</span>
                       {staff?.role === "admin" && (
                         <form action={deletePayment.bind(null, id, p.id)}>
                           <button className="text-xs text-muted hover:text-red-700" aria-label="Remove payment" title="Remove (entered by mistake)">✕</button>

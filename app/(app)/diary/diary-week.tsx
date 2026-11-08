@@ -54,7 +54,7 @@ export function DiaryWeek({
                       {slotLabel(b.startMin)}–{slotLabel(b.endMin)}
                     </span>{" "}
                     {b.rego && <span className="font-bold">{b.rego}</span>}
-                    {b.hasJobCard && <span className="ml-1 rounded bg-accent px-1 text-white">JC</span>}
+                    {b.hasJobCard && <span className="ml-1 whitespace-nowrap rounded bg-accent px-1 text-white">JC</span>}
                     {b.title && <div className="truncate">{b.title}</div>}
                     {b.customer && <div className="truncate text-muted">{b.customer}</div>}
                     {showMechanic && (

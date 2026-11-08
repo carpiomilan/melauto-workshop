@@ -6,7 +6,7 @@ import { SubmitButton } from "../../../submit-button";
 import { PAYMENT_METHODS } from "../statuses";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
-const field = "w-full rounded border border-line px-2 py-1.5";
+const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 
 function Message({ state }: { state: FormState }) {
   if (!state.error && !state.ok) return null;

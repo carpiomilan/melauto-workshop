@@ -41,7 +41,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
     <section className={panel}>
       <div className={`${head} flex flex-wrap items-center gap-3`}>
         <h1 className="text-lg">Customers</h1>
-        <form className="flex gap-1 text-sm font-normal">
+        <form className="flex min-w-0 gap-1 text-sm font-normal">
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           <input
             name="q"
@@ -49,7 +49,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
             defaultValue={q}
             placeholder="Filter name, phone, email…"
             aria-label="Filter customers"
-            className="w-56 rounded border border-line bg-panel px-2.5 py-1"
+            className="w-56 min-w-0 rounded border border-line bg-panel px-2.5 py-1"
           />
           <button className="rounded border border-line bg-btn px-2.5 py-1 hover:bg-btn-active">Find</button>
           {q && (
@@ -108,7 +108,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
                   <td className="px-4 py-2">{c.suburb || "—"}</td>
                   <td className="px-4 py-2">
                     {c.cash_or_account === "account" ? (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs">Account</span>
+                      <span className="whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-xs">Account</span>
                     ) : (
                       <span className="text-muted">Cash</span>
                     )}

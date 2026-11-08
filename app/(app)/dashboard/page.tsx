@@ -125,7 +125,7 @@ export default async function DashboardPage() {
                       {customerName(b.customers)}{b.title && b.vehicles ? ` · ${b.title}` : ""}
                     </div>
                   </div>
-                  <span className="shrink-0 text-xs text-muted">{b.staff?.full_name ?? "Unassigned"}</span>
+                  <span className="max-w-[35%] text-right text-xs text-muted">{b.staff?.full_name ?? "Unassigned"}</span>
                   {b.invoice_id && (
                     <Link href={`/jobs/${b.invoice_id}`} className="shrink-0 rounded bg-accent px-1.5 py-0.5 text-xs text-white hover:bg-accent-dark">
                       Job
