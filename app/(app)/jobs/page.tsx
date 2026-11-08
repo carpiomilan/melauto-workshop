@@ -206,6 +206,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
                   <th className="px-4 py-2">Vehicle</th>
                   <th className="px-4 py-2 text-right">Total</th>
                   <th className="px-4 py-2 text-right">Balance</th>
+                  <th className="px-4 py-2" />
                 </tr>
               </thead>
               <tbody>
@@ -239,6 +240,11 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
                         ) : (
                           <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800">Paid</span>
                         )}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <a href={`/invoices/${inv.id}/print`} target="_blank" className="rounded border border-accent px-2 py-0.5 text-xs text-accent hover:bg-teal-50">
+                          Print
+                        </a>
                       </td>
                     </tr>
                   );

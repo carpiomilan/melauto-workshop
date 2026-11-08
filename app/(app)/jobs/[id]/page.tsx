@@ -85,8 +85,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               {locked && <span className="rounded bg-ink px-2 text-sm font-normal text-white">Finalised {ddmmyyyy(job.post_date)}</span>}
               {job.voided && <span className="rounded bg-red-700 px-2 text-sm font-normal text-white">Voided</span>}
               {locked && (
-                <a href={`/invoices/${id}/print`} target="_blank" className="ml-auto rounded border border-line bg-panel px-3 py-1 text-sm font-normal hover:bg-btn">
-                  Print / PDF
+                <a href={`/invoices/${id}/print`} target="_blank" className="ml-auto rounded bg-accent px-4 py-1.5 text-sm font-bold text-white hover:bg-accent-dark">
+                  🖨 Print invoice
                 </a>
               )}
             </div>
