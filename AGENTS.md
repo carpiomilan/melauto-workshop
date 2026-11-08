@@ -460,8 +460,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-08 · Claude Code / Opus 5.5 · Resolved the 72 ambiguous invoice links exactly via
   WS's own history (`vehicles/invoice_list/{id}/…` and
   `customers/invoice_list_with_find/{id}/…` + `quote_list_with_find`), ~130 paced
-  read-only requests (user approved). All 72 found exactly once. · WS deep links
-  (`#/vehicles/{id}`) log the session out; open records from the list's pencil button
-  instead, and never press the calendar/file buttons (they create bookings/jobs). The
+  read-only requests (user approved). All 72 found exactly once. · WS sessions end
+  after ~30 min idle (exact time unknown) and when the same login signs in on another
+  computer (per the user), so a mid-task login page is probably that, not the deep link
+  (unconfirmed). Ask the user to sign in again. Never press the calendar/file buttons on
+  WS lists (they create bookings/jobs). The
   browser tool times out at 45 s, but long page scripts keep running; save results via a
   download and poll ~/Downloads.
