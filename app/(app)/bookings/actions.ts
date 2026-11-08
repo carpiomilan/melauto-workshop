@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { DATE, UUID } from "@/lib/format";
 import { zoned } from "@/lib/time";
+import { CONFLICT_MESSAGE, failed, type FormState } from "@/lib/form-state";
 
 async function staffClient() {
   const { supabase, staff } = await requireStaff();
@@ -24,7 +25,7 @@ async function parse(supabase: Supabase, formData: FormData) {
   const m = /^(\d{2}):(\d{2})$/.exec(time);
   if ((vehicleId && !UUID.test(vehicleId)) || (staffId && !UUID.test(staffId)) || !DATE.test(date) || !m
       || !Number.isInteger(duration) || duration < 15 || duration > 12 * 60) {
-    throw new Error("Check the booking details");
+    return null;
   }
   const starts = zoned(date, Number(m[1]) * 60 + Number(m[2]));
 
@@ -49,23 +50,29 @@ async function parse(supabase: Supabase, formData: FormData) {
   };
 }
 
-export async function createBooking(formData: FormData) {
+export async function createBooking(prev: FormState, formData: FormData): Promise<FormState> {
   const supabase = await staffClient();
-  const { date, row } = await parse(supabase, formData);
-  const { error } = await supabase.from("bookings").insert(row);
-  if (error) throw error;
+  const parsed = await parse(supabase, formData);
+  if (!parsed) return failed(prev, formData, "Check the date, time and length.");
+  const { error } = await supabase.from("bookings").insert(parsed.row);
+  if (error) return failed(prev, formData, "Couldn't save the booking. Try again.");
   revalidatePath("/diary");
-  redirect(`/diary?date=${date}`);
+  redirect(`/diary?date=${parsed.date}`);
 }
 
-export async function updateBooking(id: string, formData: FormData) {
+/** Conflict-safe: only writes if the booking hasn't changed since the form was opened. */
+export async function updateBooking(id: string, prev: FormState, formData: FormData): Promise<FormState> {
   if (!UUID.test(id)) throw new Error("Bad booking");
   const supabase = await staffClient();
-  const { date, row } = await parse(supabase, formData);
-  const { error } = await supabase.from("bookings").update(row).eq("id", id);
-  if (error) throw error;
+  const parsed = await parse(supabase, formData);
+  if (!parsed) return failed(prev, formData, "Check the date, time and length.");
+  let query = supabase.from("bookings").update(parsed.row).eq("id", id);
+  if (formData.get("force") !== "1") query = query.eq("updated_at", String(formData.get("updated_at")));
+  const { data, error } = await query.select("id");
+  if (error) return failed(prev, formData, "Couldn't save the booking. Try again.");
+  if (data.length === 0) return failed(prev, formData, CONFLICT_MESSAGE, true);
   revalidatePath("/diary");
-  redirect(`/diary?date=${date}`);
+  redirect(`/diary?date=${parsed.date}`);
 }
 
 export async function cancelBooking(id: string, date: string) {

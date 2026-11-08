@@ -30,7 +30,9 @@ export default async function BookingPage({ params }: PageProps<"/bookings/[id]"
         Booking{b.cancelled_at && <span className="ml-2 text-red-700">(cancelled)</span>}
       </h1>
       <BookingForm
+        key={b.updated_at}
         action={updateBooking.bind(null, id)}
+        updatedAt={b.updated_at}
         vehicles={vehicles}
         mechanics={mechanics}
         submitLabel="Save changes"

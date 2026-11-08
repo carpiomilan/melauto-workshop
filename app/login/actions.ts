@@ -16,6 +16,8 @@ export async function login(formData: FormData) {
 
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // "local" = this device only. The library default ("global") signs the account out on
+  // every device, so one person signing out would kick everyone sharing the login.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }

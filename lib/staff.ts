@@ -22,3 +22,10 @@ export async function requireStaff() {
 
   return { supabase, staff: staff as Staff | null };
 }
+
+/** Like requireStaff, but only for admins. Throws for anyone else. */
+export async function requireAdmin() {
+  const { supabase, staff } = await requireStaff();
+  if (staff?.role !== "admin") throw new Error("Admins only");
+  return { supabase, staff };
+}

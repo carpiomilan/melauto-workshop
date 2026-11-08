@@ -21,13 +21,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <nav className="flex gap-1">
             <NavLink href="/diary">Booking Diary</NavLink>
             <NavLink href="/jobs">Jobs</NavLink>
+            {staff.role === "admin" && <NavLink href="/staff">Staff</NavLink>}
           </nav>
         )}
         <div className="ml-auto flex items-center gap-3 text-sm text-muted">
           {staff && (
-            <span>
+            <Link href="/account" className="hover:underline" title="My account">
               {staff.full_name} <span className="capitalize">({staff.role})</span>
-            </span>
+            </Link>
           )}
           <form action={logout}>
             <SubmitButton pendingText="Signing out…" className="rounded border border-line bg-btn px-3 py-1 text-ink">

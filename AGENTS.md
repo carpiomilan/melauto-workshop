@@ -200,6 +200,11 @@ that in §6 so the next Claude session reviews the diff.
 
 | 2026-11-08 | One login per staff member, many devices at once, no idle timeout | Staff use their own devices. In WS they share a single-session login and must coordinate before signing in, or get kicked out and lose work. |
 
+| 2026-11-08 | Staff logins created by admins in-app (`/staff`), using the Supabase secret key server-side only for Auth admin calls; staff rows still written through the admin's own session (RLS) | The user wants the main account to manage users. Smallest use of the secret key. |
+| 2026-11-08 | Sign out = this device only (`scope: 'local'`) | The library default signs every device out (verified) |
+| 2026-11-08 | Edit forms are conflict-safe via `updated_at`, with "Save mine anyway" | Two devices on one login must not silently overwrite each other or lose typed work |
+| 2026-11-08 | Last active admin can't be demoted/deactivated/deleted (trigger) | Admins now manage staff; prevents lock-out |
+
 ### 4b. Ruled out (so nobody re-suggests them)
 
 | Idea | Why not |
@@ -253,8 +258,16 @@ that in §6 so the next Claude session reviews the diff.
   verified on real rows. Local DB was then reset to the fake seed for UI work.
   **Run locally:** `supabase db reset --no-seed`, then
   `docker exec -i supabase_db_workshop_software psql -U postgres -d postgres -v ON_ERROR_STOP=1 < exports/import.sql`.
-  **Before a live import:** push migrations `…145623` and `…153104`; PITR on; paid
-  hosting tiers.
+  **Before a live import:** push migrations `…145623`, `…153104` and `…010351`; PITR
+  on; paid hosting tiers.
+- **Staff management + multi-device safety built and tested locally (2026-11-08), not
+  deployed.** Admins add staff (login email + temporary password + role), change roles,
+  deactivate, and reset passwords at `/staff`; everyone changes their own password at
+  `/account`. DB trigger keeps at least one active admin (migration `…010351`). Sign out
+  is this-device-only. Job card details and booking edits are conflict-safe (hidden
+  `updated_at`; on conflict the save is held, typed input kept, "Save mine anyway"
+  offered). **Before deploying:** the user adds `SUPABASE_SECRET_KEY` (Supabase secret
+  key, server-only, mark Sensitive) to Vercel Production + Preview; agents never see it.
 - **Recommended, user to do:** turn on leaked password protection (Supabase advisor
   warning; may need a paid plan, unverified).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
@@ -343,6 +356,8 @@ that in §6 so the next Claude session reviews the diff.
   anon REST denied) and a clean `npm run build`.
 - 2026-11-07 — B1b live: migration pushed, sign-ups off, first admin created, production
   redeployed with login.
+- 2026-11-08 — Staff management, own-password change, last-admin guard, this-device sign
+  out, conflict-safe edits (local, 48 pgTAP checks).
 - 2026-11-08 — Real-data import (local): schema revision `…153104`, importer, reconciled
   to the cent; job card switched to GST-inclusive pricing.
 - 2026-11-08 — B3 prototype (local): WS-like theme, app shell, diary, bookings, job card,
@@ -470,3 +485,10 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   WS lists (they create bookings/jobs). The
   browser tool times out at 45 s, but long page scripts keep running; save results via a
   download and poll ~/Downloads.
+- 2026-11-08 · Claude Code / Opus 5.5 · Built staff management and multi-device safety.
+  Verified locally: a second sign-in never kicks the first; the old Sign out
+  (library-default `global`) killed every device; a password change (`updateUser`) signs
+  the account out on ALL other devices (Supabase behaviour, so the UI says so); conflict
+  hold + keep typed text + "Save mine anyway" works. · Forms that need errors/conflicts use
+  `useActionState` + `lib/form-state.ts` (`failed()` returns submitted values; the form
+  remounts with them via `key={state.n}`).

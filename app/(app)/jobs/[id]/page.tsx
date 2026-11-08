@@ -4,7 +4,8 @@ import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { SubmitButton } from "../../../submit-button";
 import { addLine, deleteLine, updateJob } from "../actions";
-import { JOB_STATUSES, LINE_TYPES, STATUS_LABEL } from "../statuses";
+import { LINE_TYPES, STATUS_LABEL } from "../statuses";
+import { JobDetailsForm } from "./job-details-form";
 
 const field = "w-full rounded border border-line px-2 py-1.5";
 const panel = "overflow-hidden rounded border border-line bg-panel";
@@ -77,29 +78,17 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
               {job.job_card_notes && <div className="sm:col-span-2"><dt className="text-sm text-muted">Notes</dt><dd className="whitespace-pre-wrap">{job.job_card_notes}</dd></div>}
             </dl>
           ) : (
-            <form action={updateJob.bind(null, id)} className="grid gap-3 p-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1">
-                Status
-                <select name="job_status" defaultValue={job.job_status} className={field}>
-                  {JOB_STATUSES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                Odometer (km)
-                <input name="odometer" inputMode="numeric" defaultValue={job.odometer ?? ""} className={field} />
-              </label>
-              <label className="flex flex-col gap-1 sm:col-span-2">
-                Work requested
-                <input name="description" defaultValue={job.description ?? ""} className={field} />
-              </label>
-              <label className="flex flex-col gap-1 sm:col-span-2">
-                Job card notes (for the mechanic)
-                <textarea name="job_card_notes" rows={3} defaultValue={job.job_card_notes ?? ""} className={field} />
-              </label>
-              <div className="sm:col-span-2">
-                <SubmitButton pendingText="Saving…" className="rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Save</SubmitButton>
-              </div>
-            </form>
+            <JobDetailsForm
+              key={job.updated_at}
+              action={updateJob.bind(null, id)}
+              updatedAt={job.updated_at}
+              defaults={{
+                job_status: job.job_status,
+                odometer: job.odometer?.toString() ?? "",
+                description: job.description ?? "",
+                job_card_notes: job.job_card_notes ?? "",
+              }}
+            />
           )}
         </section>
 

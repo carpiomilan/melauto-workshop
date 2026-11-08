@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/staff";
 import { UUID } from "@/lib/format";
+import { CONFLICT_MESSAGE, failed, type FormState } from "@/lib/form-state";
 import { JOB_STATUSES, LINE_TYPES } from "./statuses";
 
 async function staffClient() {
@@ -13,16 +14,22 @@ async function staffClient() {
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim() || null;
 
-export async function updateJob(id: string, formData: FormData) {
+/**
+ * Saves the job card details. Conflict-safe: only writes if the job hasn't changed since
+ * the form was opened (hidden `updated_at`), unless the user chose "Save mine anyway".
+ */
+export async function updateJob(id: string, prev: FormState, formData: FormData): Promise<FormState> {
   if (!UUID.test(id)) throw new Error("Bad job");
   const status = String(formData.get("job_status") ?? "");
-  if (!JOB_STATUSES.some(([s]) => s === status)) throw new Error("Pick a status");
+  if (!JOB_STATUSES.some(([s]) => s === status)) return failed(prev, formData, "Pick a status.");
   const odoRaw = text(formData, "odometer");
   const odometer = odoRaw === null ? null : Number(odoRaw.replace(/\D/g, ""));
-  if (odometer !== null && (!Number.isInteger(odometer) || odometer > 2_000_000)) throw new Error("Check the odometer");
+  if (odometer !== null && (!Number.isInteger(odometer) || odometer > 2_000_000)) {
+    return failed(prev, formData, "Check the odometer.");
+  }
 
   const supabase = await staffClient();
-  const { error } = await supabase
+  let query = supabase
     .from("invoices")
     .update({
       job_status: status,
@@ -31,9 +38,13 @@ export async function updateJob(id: string, formData: FormData) {
       odometer,
     })
     .eq("id", id);
-  if (error) throw error;
+  if (formData.get("force") !== "1") query = query.eq("updated_at", String(formData.get("updated_at")));
+  const { data, error } = await query.select("id");
+  if (error) return failed(prev, formData, "Couldn't save. Try again.");
+  if (data.length === 0) return failed(prev, formData, CONFLICT_MESSAGE, true);
   revalidatePath(`/jobs/${id}`);
   revalidatePath("/jobs");
+  return { n: prev.n + 1 };
 }
 
 // ponytail: placeholder GST maths for the prototype, matching how the shop prices (GST
