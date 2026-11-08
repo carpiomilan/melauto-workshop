@@ -45,9 +45,12 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
   const custAddress = c ? [c.address1, [c.suburb, c.state, c.postcode].filter(Boolean).join(" ")].filter(Boolean) : [];
 
   return (
-    <div className="mx-auto w-full max-w-3xl bg-white p-8 text-sm text-black print:max-w-none print:p-0">
+    <div className="mx-auto w-full max-w-3xl bg-white p-8 text-sm text-black print:max-w-none print:p-[15mm]">
+      {/* No page margins, so the browser has nowhere to print its own URL/date/title
+          header and footer; the 15mm padding above puts the margin back. */}
+      <style>{"@page { size: A4; margin: 0; }"}</style>
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
-        <PrintButton />
+        <PrintButton title={`${title} ${inv.invoice_number} - ${BUSINESS.name}`} />
         <span className="text-muted">Use “Save as PDF” in the print dialog to email it.</span>
         {missing.length > 0 && (
           <p role="alert" className="w-full rounded border border-amber-300 bg-amber-50 p-2">
