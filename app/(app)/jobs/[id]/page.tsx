@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, convertQuote, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, convertToQuote, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
 import { FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
@@ -166,6 +166,12 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               <form action={convertQuote.bind(null, id)} className="flex flex-wrap items-center gap-3 border-t border-line p-4">
                 <button className="rounded bg-accent px-4 py-1.5 font-bold text-white hover:bg-accent-dark">Turn into job card</button>
                 <span className="text-sm text-muted">Customer accepted? It keeps this number and its lines.</span>
+              </form>
+            )}
+            {!locked && isInvoice && !job.voided && payments.data!.length === 0 && (
+              <form action={convertToQuote.bind(null, id)} className="flex flex-wrap items-center gap-3 border-t border-line p-4">
+                <button className="rounded border border-line bg-white px-4 py-1.5 hover:bg-panel-head">Turn into quote</button>
+                <span className="text-sm text-muted">Keeps this number and its lines.</span>
               </form>
             )}
           </section>

@@ -55,6 +55,22 @@ export function QuickAddMenu() {
             + Booking
           </Link>
           <Link
+            href="/jobs/new"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="block px-3 py-2 text-ink hover:bg-canvas"
+          >
+            + Job card
+          </Link>
+          <Link
+            href="/jobs/new?type=quote"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="block px-3 py-2 text-ink hover:bg-canvas"
+          >
+            + Quote
+          </Link>
+          <Link
             href="/customers/new"
             role="menuitem"
             onClick={() => setOpen(false)}

@@ -329,3 +329,65 @@ export async function convertQuote(id: string) {
   revalidatePath("/dashboard");
   redirect(`/jobs/${id}`);
 }
+
+/**
+ * Starts a job card (doc_type invoice) or a quote without a booking: walk-ins, counter sales,
+ * phone quotes. The customer defaults to the vehicle's owner. Credit notes are made from the
+ * invoice they credit (createCreditNote), not here.
+ */
+export async function createDocument(prev: FormState, formData: FormData): Promise<FormState> {
+  const docType = formData.get("doc_type") === "quote" ? "quote" : "invoice";
+  const vehicleId = String(formData.get("vehicle_id") ?? "");
+  let customerId = String(formData.get("customer_id") ?? "");
+  if ((vehicleId && !UUID.test(vehicleId)) || (customerId && !UUID.test(customerId))) return failed(prev, formData, "Pick the vehicle or customer again.");
+
+  const supabase = await staffClient();
+  let odometer: number | null = null;
+  if (vehicleId) {
+    const { data: v, error } = await supabase.from("vehicles").select("customer_id, odometer").eq("id", vehicleId).single();
+    if (error) return failed(prev, formData, "Couldn't find that vehicle. Pick it again.");
+    customerId ||= v.customer_id ?? "";
+    odometer = v.odometer;
+  }
+  if (!customerId) return failed(prev, formData, "Pick a customer or a vehicle.");
+
+  const { data, error } = await supabase
+    .from("invoices")
+    .insert({
+      doc_type: docType,
+      customer_id: customerId,
+      vehicle_id: vehicleId || null,
+      description: text(formData, "description"),
+      odometer,
+      price_includes_tax: true, // the shop prices GST-inclusive
+    })
+    .select("id")
+    .single();
+  if (error) return failed(prev, formData, dbMessage(error, "Couldn't create it. Try again."));
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  redirect(`/jobs/${data.id}`);
+}
+
+/** Turns an open job card back into a quote (same number and lines). Not if it holds a deposit. */
+export async function convertToQuote(id: string) {
+  if (!UUID.test(id)) throw new Error("Bad job card");
+  const supabase = await staffClient();
+  const { count, error: payError } = await supabase.from("payments").select("id", { count: "exact", head: true }).eq("invoice_id", id);
+  if (payError) throw payError;
+  if (count) throw new Error("This job card holds a deposit. Refund it first, then turn it into a quote.");
+  const { data, error } = await supabase
+    .from("invoices")
+    .update({ doc_type: "quote" })
+    .eq("id", id)
+    .eq("doc_type", "invoice")
+    .is("finalised_at", null)
+    .eq("voided", false)
+    .select("id");
+  if (error) throw new Error(dbMessage(error, "Couldn't turn the job card into a quote."));
+  if (data.length === 0) throw new Error("This job card has already been changed. Reload to see it.");
+  revalidatePath(`/jobs/${id}`);
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  redirect(`/jobs/${id}`);
+}

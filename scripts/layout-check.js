@@ -10,7 +10,7 @@
     "/vehicles", "/vehicles?due=1", "/vehicles/f1000000-0000-4000-8000-000000000002",
     "/vehicles/new?customer=f1000000-0000-4000-8000-000000000001", "/products", "/search?q=northern",
     "/search?q=LONGREG001", "/bookings/new?vehicle=f1000000-0000-4000-8000-000000000002",
-    "/bookings/f1000000-0000-4000-8000-000000000004", "/staff", "/account", "/jobs/d0000000-0000-4000-8000-000000000005"];
+    "/bookings/f1000000-0000-4000-8000-000000000004", "/staff", "/account", "/jobs/d0000000-0000-4000-8000-000000000005", "/jobs/new"];
   const desktop = innerWidth >= 1024;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const vis = (e) => e.checkVisibility();
