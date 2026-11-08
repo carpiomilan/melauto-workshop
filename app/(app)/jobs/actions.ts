@@ -72,11 +72,11 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
     .eq("id", invoiceId)
     .single();
   if (invoiceError) throw invoiceError;
-  let product: { item_code: string; description: string | null; product_type: string; retail_price: number | null; gst_free: boolean } | null = null;
+  let product: { item_code: string; description: string | null; product_type: string; retail_price: number | null; gst_free: boolean; cost: number | null } | null = null;
   if (productId) {
     const { data, error } = await supabase
       .from("products")
-      .select("item_code, description, product_type, retail_price, gst_free")
+      .select("item_code, description, product_type, retail_price, gst_free, cost")
       .eq("id", productId)
       .single();
     if (error) throw error;
@@ -110,6 +110,7 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
     quantity: qty,
     unit_price: Math.round(unitPrice * 100) / 100,
     unit_gst: null,
+    unit_cost: product?.cost ?? null, // ex GST, for profit on the sales report
     line_subtotal: subtotalCents / 100,
     line_gst: gstCents / 100,
     line_amount: amountCents / 100,
@@ -300,7 +301,7 @@ export async function createCreditNote(invoiceId: string) {
     const { error: linesError } = await supabase.from("invoice_lines").insert(
       lines.map((l, i) => ({
         invoice_id: cn.id, line_no: i + 1, product_id: l.product_id, line_type: l.line_type, item_code: l.item_code,
-        description: l.description, quantity: l.quantity, unit_price: l.unit_price, unit_gst: l.unit_gst,
+        description: l.description, quantity: l.quantity, unit_price: l.unit_price, unit_gst: l.unit_gst, unit_cost: l.unit_cost,
         line_subtotal: l.line_subtotal, line_gst: l.line_gst, line_amount: l.line_amount,
       })),
     );

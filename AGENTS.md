@@ -238,6 +238,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-09 | Job card lines: picking a product fills in its description and price, both editable for that line only; every open line has Edit (description, qty, unit price; GST re-worked via `lib/gst.ts`, GST-free kept; conflict-safe on the line's `updated_at`). Product defaults never change from a job card | As WS does (user report); the old blank "uses the product's if blank" fields looked uneditable |
 | 2026-11-09 | WS rich-text notes (HTML) become plain text with line breaks and "• " bullets: `private.html_to_text()`, run once on live by migration `…150823` and by the importer on every re-import | 3,120 invoice notes and 679 job card notes showed raw tags (user report, job 55560). Plain text is what the textarea edits and the printout shows |
 | 2026-11-09 | Type choice like WS (Invoice / Quote / Credit): Quick Add → "+ Job card" / "+ Quote" opens `/jobs/new` (vehicle and/or customer, counter sales allowed); open job cards switch to a quote and back (not while holding a deposit, app-checked); credits stay "+ Credit note" on the invoice they credit | Job cards could only be opened from a booking and quotes couldn't be made at all (user report). A credit note must name its invoice (finalise rule) |
+| 2026-11-09 | Sales report at `/reports/sales?from&to` (advisors/admins, outside the shell, prints landscape): finalised invoices + credit notes (negative) by post date, grouped by customer, Ex GST / GST / Discount / Total / Cost / Profit / GP%, stored values only. Dashboard tiles: today, past 7 days, month to date (inc GST), each opens the report. Cost = line `unit_cost` x qty; new lines copy the product's `cost` | Matches WS's dashboard and report (user request). Verified on the real import: 3–9 Nov grand total identical to WS's PDF to the cent |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -254,6 +255,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Sales report + dashboard sales tiles (2026-11-09, local, not deployed).** Open question for the user: corrections right after finalising (offered "Void and copy to a new job card" for fresh, unpaid, not-in-Xero invoices; credit note otherwise).
 - **Line type prefill LIVE (2026-11-09, `workshop-rg0wyvgpo`, upload checked clean):** picking a product now also sets Type (still changeable; the saved line uses what's shown).
 - **New job card / quote + type switch + add-line alignment LIVE (2026-11-09, `workshop-1qy149fqg`, upload checked clean).** No migration needed.
 - **HTML notes fix LIVE (2026-11-09).** Migrations `…132923_xero_sync` and `…150823_html_notes_to_text` pushed by the user and verified: 0 tags or entities left in notes, 1,801 notes with bullets, total $2,697,965.06 unchanged, `invoices_guard_finalised` re-enabled, job 55560 = heading + 5 bullets. Xero settings table now exists on live (no cutover date, so inert).
@@ -628,3 +630,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed new job card / quote, type switch and add-line alignment (`workshop-1qy149fqg`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Product pick now fills Type too (it stayed on "labour" though the saved line used the product's type). The server now saves the Type as shown, falling back to the product's. Checked on fake data: OF-TEST1 → part, saved as part.
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed line type prefill (`workshop-rg0wyvgpo`, upload checked clean).
+- 2026-11-09 · Claude Code / Opus 5.5 · Sales report and dashboard tiles. Checked against WS on the real import (local): 3–9 Nov 14 invoices, $6,036.41 / $603.59 / $6,640.00, cost $118.18, profit $5,918.23, GP 98.04 (same as WS's PDF); tiles $0.00 / $6,640.00 / $9,220.00 (same as WS). Live has one extra $130 invoice finalised in-app during testing. · Run `supabase test db` before `make-local-staff.mjs` (extra local admins break the admin-guard test). Local reset to the fake seed after.
