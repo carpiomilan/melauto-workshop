@@ -6,7 +6,7 @@ export const BUSINESS = {
   abn: "88 219 383 752" as string | null,
   address: "14/20 Prosperity Street, Truganina VIC 3029" as string | null,
   phone: "0403 590 048" as string | null,
-  email: null as string | null,
+  email: "milan@melautocare.com.au" as string | null,
   website: "melautocare.com.au",
   paymentNote: null as string | null, // e.g. bank details for direct deposit, or terms
 };

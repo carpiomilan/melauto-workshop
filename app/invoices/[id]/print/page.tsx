@@ -26,7 +26,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
 
   const { data: inv, error } = await supabase
     .from("invoices")
-    .select("*, customers(*), vehicles(rego, make, model, year, vin), invoice_lines(*)")
+    .select("*, customers(*), vehicles(rego, make, model, year, vin, next_service, next_service_km), invoice_lines(*)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -38,6 +38,10 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
   const title = inv.doc_type === "credit_note" ? "Adjustment note" : "Tax invoice";
   const missing = (["abn", "address", "phone"] as const).filter((k) => !BUSINESS[k]);
   const paid = Number(inv.total) - Number(inv.balance_due);
+  // ATO: when taxable and GST-free items are mixed, the invoice must show which are which.
+  const isGstFree = (l: { line_gst: number | null; line_amount: number }) => Number(l.line_gst) === 0 && Number(l.line_amount) !== 0;
+  const anyGstFree = lines.some(isGstFree);
+  const paidInFull = !inv.voided && Number(inv.total) > 0 && Number(inv.balance_due) === 0;
   const custAddress = c ? [c.address1, [c.suburb, c.state, c.postcode].filter(Boolean).join(" ")].filter(Boolean) : [];
 
   return (
@@ -66,6 +70,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
           <div>No. <strong>{inv.invoice_number}</strong></div>
           <div>Date {ddmmyyyy(inv.post_date)}</div>
           {inv.voided && <div className="mt-1 text-lg font-bold text-red-700">VOID</div>}
+          {paidInFull && <div className="mt-1 inline-block rounded border-2 border-emerald-700 px-2 text-lg font-bold text-emerald-700">PAID</div>}
         </div>
       </header>
 
@@ -84,6 +89,11 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
             <div>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</div>
             {v.vin && <div>VIN {v.vin}</div>}
             {inv.odometer && <div>Odometer {inv.odometer.toLocaleString("en-AU")} km</div>}
+            {(v.next_service || v.next_service_km) && (
+              <div className="mt-1 font-bold">
+                Next service due {[v.next_service && ddmmyyyy(v.next_service), v.next_service_km && `${v.next_service_km.toLocaleString("en-AU")} km`].filter(Boolean).join(" or ")}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -95,14 +105,14 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
           <tr className="border-b border-black text-left">
             <th className="py-1 pr-2">Description</th>
             <th className="py-1 pr-2 text-right">Qty</th>
-            <th className="py-1 pr-2 text-right">Unit price</th>
+            <th className="py-1 pr-2 text-right">Unit price{inv.price_includes_tax ? " (inc GST)" : " (ex GST)"}</th>
             <th className="py-1 text-right">Amount</th>
           </tr>
         </thead>
         <tbody>
           {lines.map((l) => (
             <tr key={l.id} className="border-b border-gray-300 align-top">
-              <td className="py-1 pr-2">{l.item_code && <span className="text-muted">{l.item_code} </span>}{l.description}</td>
+              <td className="py-1 pr-2">{l.item_code && <span className="text-muted">{l.item_code} </span>}{l.description}{isGstFree(l) && " *"}</td>
               <td className="py-1 pr-2 text-right">{Number(l.quantity)}</td>
               <td className="py-1 pr-2 text-right">{money(l.unit_price)}</td>
               <td className="py-1 text-right">{money(l.line_amount)}</td>
@@ -122,6 +132,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
         <span className="font-bold">Balance due</span><span className="text-right font-bold">{money(inv.balance_due)}</span>
       </div>
 
+      {anyGstFree && <p className="mt-2 text-xs">* GST-free item</p>}
       {BUSINESS.paymentNote && <p className="mt-6 whitespace-pre-wrap">{BUSINESS.paymentNote}</p>}
     </div>
   );
