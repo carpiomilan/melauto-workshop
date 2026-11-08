@@ -278,8 +278,8 @@ that in §6 so the next Claude session reviews the diff.
   PITR add-on enabled by the user; DB shows `archive_mode=on` (WAL archived), consistent
   with PITR, but the add-on itself isn't visible to the read-only MCP: user to confirm the
   "Point in time" tab under Database → Backups. If confirmed, all three go-live backup
-  invariants are met. **Remaining before the live data import:** Vercel Pro (Hobby is
-  non-commercial).
+  invariants are met. **Vercel `milan-3859` on Pro (verified 2026-11-08)**, so commercial use
+  is allowed. **No blockers left for a live trial import** (user decision to run it).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
   `run_in_terminal` so they type the password there. The chat's `!` prompt is a separate
   shell with no TTY: `PW` is empty there and each attempt is a failed login (3 today).
