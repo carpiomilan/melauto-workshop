@@ -63,7 +63,7 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
   if (productId && !UUID.test(productId)) return { error: "Pick the product again." };
   const qty = Number(formData.get("quantity"));
   if (!(qty > 0 && qty <= 10_000)) return { error: "Check the quantity." };
-  const lineType = LINE_TYPES.find((t) => t === formData.get("line_type")) ?? "part";
+  const chosenType = LINE_TYPES.find((t) => t === formData.get("line_type"));
 
   const supabase = await staffClient();
   const { data: invoice, error: invoiceError } = await supabase
@@ -104,7 +104,7 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
     invoice_id: invoiceId,
     line_no: (last?.line_no ?? 0) + 1,
     product_id: productId || null,
-    line_type: product?.product_type ?? lineType,
+    line_type: chosenType ?? product?.product_type ?? "part", // prefilled from the product, can be changed
     item_code: product?.item_code ?? null,
     description,
     quantity: qty,

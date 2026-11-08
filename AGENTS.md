@@ -254,6 +254,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Line type prefill (2026-11-09, local, not deployed):** picking a product now also sets Type (still changeable; the saved line uses what's shown).
 - **New job card / quote + type switch + add-line alignment LIVE (2026-11-09, `workshop-1qy149fqg`, upload checked clean).** No migration needed.
 - **HTML notes fix LIVE (2026-11-09).** Migrations `…132923_xero_sync` and `…150823_html_notes_to_text` pushed by the user and verified: 0 tags or entities left in notes, 1,801 notes with bullets, total $2,697,965.06 unchanged, `invoices_guard_finalised` re-enabled, job 55560 = heading + 5 bullets. Xero settings table now exists on live (no cutover date, so inert).
 - **Editable job card lines LIVE (2026-11-09, `workshop-djgmsevp5`, upload checked clean).** Estimate / quote printing LIVE (`workshop-i74nj2yh6`, upload checked clean). Emailing from the app is still print → Save as PDF → attach; a real email service is an open decision. Feature gap list vs WS written to `docs/feature-gaps.md` for the UAT with the user's dad: go through each "Not built" row (daily / sometimes / never).
@@ -625,3 +626,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · User pushed `…132923_xero_sync` + `…150823_html_notes_to_text` (terminal tab, one attempt). Verified via MCP with counts only.
 - 2026-11-09 · Claude Code / Opus 5.5 · Add-line form fields now align (items-start; Product's helper text had pushed its label up). New `/jobs/new` with Invoice/Quote choice, Quick Add links, "Turn into quote". Checked on fake data: quote created from a vehicle (customer = owner, odometer copied), quote → job card → quote. · Seed job card numbers aren't numeric, so new local documents number from 1; live continues from 55566. "No deposit" on Turn into quote is checked in the app, not the DB.
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed new job card / quote, type switch and add-line alignment (`workshop-1qy149fqg`, upload checked clean).
+- 2026-11-09 · Claude Code / Opus 5.5 · Product pick now fills Type too (it stayed on "labour" though the saved line used the product's type). The server now saves the Type as shown, falling back to the product's. Checked on fake data: OF-TEST1 → part, saved as part.

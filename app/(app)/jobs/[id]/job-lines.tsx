@@ -62,7 +62,7 @@ export function JobLines({
       line: {
         id: `pending-${Date.now()}`,
         item_code: label.split(" — ")[0] || null,
-        line_type: formData.get("product_id") ? null : String(formData.get("line_type")),
+        line_type: String(formData.get("line_type")),
         description: String(formData.get("description") || label.split(" — ")[1]?.replace(/ \(\$.*\)$/, "") || "…"),
         quantity: Number(formData.get("quantity")) || 0,
         unit_price: Number(formData.get("unit_price")) || 0,
@@ -139,7 +139,9 @@ export function JobLines({
 function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>; error: string; inc: string }) {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [type, setType] = useState("labour");
   function onPick(o: Option | null) {
+    if (o?.type) setType(o.type);
     setDescription(o?.description ?? "");
     setPrice(o?.price === null || o?.price === undefined ? "" : o.price.toFixed(2));
   }
@@ -152,7 +154,7 @@ function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>
           </div>
           <label className="flex flex-col gap-1 text-sm">
             Type
-            <select name="line_type" defaultValue="labour" className={field} title="Used for custom lines; products keep their own type">
+            <select name="line_type" value={type} onChange={(e) => setType(e.target.value)} className={field}>
               {LINE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </label>
