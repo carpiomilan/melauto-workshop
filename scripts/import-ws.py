@@ -239,8 +239,14 @@ def main():
             "qty_on_hand": dec(p.get("quantity_on_hand")), "active": not boolish(p.get("inactive")),
         })
 
-    # Invoices (CSV) with links
+    # Invoices (CSV) with links. Exact links come from the API pull (open invoices) and from
+    # the targeted per-vehicle/customer history lookup (ws-review-links-*.json), keyed on job card.
     api_open = {str(i["job_card_number"]): i for i in api["invoices"]}
+    for f in sorted(folder.glob("ws-review-links-*.json")):
+        for jc, found in json.load(open(f))["links"].items():
+            if len(found) == 1 and jc not in api_open:
+                api_open[jc] = found[0]
+                stats["exact links from history lookup"] += 1
     invoices, review, finalise, inv_uuid_by_jc, seen_jc = [], [], [], {}, Counter()
     exp = Counter()
     for r in inv_csv:
@@ -254,7 +260,7 @@ def main():
             o = api_open[jc]
             cust_id = cust_uuid.get(o.get("customer_id"))
             veh_id = veh_uuid.get(o.get("vehicle_id")) if o.get("vehicle_id") else None
-            stats["invoice linked exactly (open, from API)"] += 1
+            stats["invoice linked exactly from WS ids"] += 1
         else:
             name_ids = cust_ids_by_name.get(name_key(r.get("display_name")), [])
             p = plate(r.get("plate_number"))

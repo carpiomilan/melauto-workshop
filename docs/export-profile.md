@@ -90,3 +90,8 @@ against the exact API vehicle→customer links:
   resolves those; the rest go on a short manual review list.
 - Ownership changes (same VIN, different customers) become one vehicle; each invoice
   keeps its own historical `customer_id`.
+
+**Update:** the 72 remaining ambiguous invoices were resolved exactly by a targeted lookup
+of WS's per-vehicle and per-customer invoice history (about 130 read-only requests). Each
+was found exactly once. Result: every invoice links to its customer; 4,981 link to a
+vehicle and the other 351 are counter sales.

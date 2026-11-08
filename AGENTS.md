@@ -241,16 +241,18 @@ that in §6 so the next Claude session reviews the diff.
 - **Real-data import built and verified locally (2026-11-08).** `scripts/import-ws.py
   exports/` → `exports/import.sql` (one self-checking transaction; refuses a non-empty
   schema; counts + money must match to the cent or it rolls back) and
-  `exports/import-review.csv` (72 invoices left unlinked: 43 ambiguous rego, 25 ambiguous
-  customer name, 4 both). Local result: 2,438 customers, 2,396 vehicles (145 duplicate-VIN
+  `exports/import-review.csv` (now **empty**: the 72 ambiguous invoices were resolved
+  exactly by a targeted read-only lookup of WS vehicle/customer history,
+  `exports/ws-review-links-2026-11-08.json`, ~130 paced requests; the importer reads it).
+  **Every invoice links to its customer (5,332/5,332); 4,981 to a vehicle, 351 are
+  counter sales.** Local result: 2,438 customers, 2,396 vehicles (145 duplicate-VIN
   rows merged, 26 old regos to history), 751 products, 5,332 invoices (5,102 finalised),
   22,311 lines; totals $2,454,140.81 + $245,062.42 = $2,697,965.06, exact. Finalised lock
   verified on real rows. Local DB was then reset to the fake seed for UI work.
   **Run locally:** `supabase db reset --no-seed`, then
   `docker exec -i supabase_db_workshop_software psql -U postgres -d postgres -v ON_ERROR_STOP=1 < exports/import.sql`.
   **Before a live import:** push migrations `…145623` and `…153104`; PITR on; paid
-  hosting tiers; decide how the 72 review invoices get linked (an overrides file for the
-  importer is the simplest).
+  hosting tiers.
 - **Recommended, user to do:** turn on leaked password protection (Supabase advisor
   warning; may need a paid plan, unverified).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
@@ -455,3 +457,11 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   `exports/import.sql` and `import-review.csv` contain customer data and stay in
   `exports/`. pgTAP still runs against the fake seed, so reset with the seed before
   `supabase test db`.
+- 2026-11-08 · Claude Code / Opus 5.5 · Resolved the 72 ambiguous invoice links exactly via
+  WS's own history (`vehicles/invoice_list/{id}/…` and
+  `customers/invoice_list_with_find/{id}/…` + `quote_list_with_find`), ~130 paced
+  read-only requests (user approved). All 72 found exactly once. · WS deep links
+  (`#/vehicles/{id}`) log the session out; open records from the list's pencil button
+  instead, and never press the calendar/file buttons (they create bookings/jobs). The
+  browser tool times out at 45 s, but long page scripts keep running; save results via a
+  download and poll ~/Downloads.
