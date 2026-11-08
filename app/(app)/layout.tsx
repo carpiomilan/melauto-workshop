@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { logout } from "../login/actions";
 import { SubmitButton } from "../submit-button";
+import { xeroConfigured } from "@/lib/xero";
 import { NavLink } from "./nav-link";
 import { PageSkeleton } from "./page-skeleton";
 import { QuickAddMenu } from "./quick-add-menu";
@@ -106,10 +107,12 @@ async function AdminLink() {
       <div className="hidden px-3 pt-4 pb-1.5 text-[11px] font-bold tracking-wider text-sidebar-text/60 uppercase md:block">
         Admin
       </div>
-      <NavLink href="/xero">
-        <Icon d="M4 10h12M10 4l6 6-6 6" />
-        <span>Xero</span>
-      </NavLink>
+      {xeroConfigured() && (
+        <NavLink href="/xero">
+          <Icon d="M4 10h12M10 4l6 6-6 6" />
+          <span>Xero</span>
+        </NavLink>
+      )}
       {staff.role === "admin" && (
         <NavLink href="/staff">
           <Icon d="M7 9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zm6 0a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM2.5 16a4.5 4.5 0 019 0m1-4a4.5 4.5 0 015 4" />

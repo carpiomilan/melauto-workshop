@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { xeroConfigured } from "@/lib/xero";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
@@ -210,7 +211,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               </p>
             </section>
           )}
-          {locked && (isInvoice || isCredit) && !job.voided && (
+          {locked && (isInvoice || isCredit) && !job.voided && xeroConfigured() && (
             <p className="rounded border border-line bg-panel px-4 py-2 text-sm">
               <span className="text-muted">Xero: </span>
               {job.xero_invoice_id ? "in Xero"

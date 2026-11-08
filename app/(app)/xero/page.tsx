@@ -14,6 +14,9 @@ export default async function XeroPage({ searchParams }: PageProps<"/xero">) {
   if (staff?.role !== "admin" && staff?.role !== "advisor") {
     return <p className="rounded border border-line bg-panel p-6">Only advisors and admins can see the Xero sync.</p>;
   }
+  if (!xeroConfigured()) {
+    return <p className="rounded border border-line bg-panel p-6">Xero isn&apos;t connected yet.</p>;
+  }
   const { result } = await searchParams;
 
   const [settings, waitingDocs, waitingPayments, badDocs, badPayments] = await Promise.all([
