@@ -274,8 +274,9 @@ that in §6 so the next Claude session reviews the diff.
   `updated_at`; on conflict the save is held, typed input kept, "Save mine anyway"
   offered). **Before deploying:** the user adds `SUPABASE_SECRET_KEY` (Supabase secret
   key, server-only, mark Sensitive) to Vercel Production + Preview; agents never see it.
-- **Recommended, user to do:** turn on leaked password protection (Supabase advisor
-  warning; may need a paid plan, unverified).
+- **Supabase org upgraded to Pro (2026-11-08).** Still to switch on (user, dashboard):
+  leaked password protection (Pro-only, confirmed in Supabase docs) + min length 8, and
+  the PITR add-on. Verify via `get_advisors` (the leaked-password warning disappears).
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
   `run_in_terminal` so they type the password there. The chat's `!` prompt is a separate
   shell with no TTY: `PW` is empty there and each attempt is a failed login (3 today).
