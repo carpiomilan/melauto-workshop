@@ -6,7 +6,10 @@
 @theme inline {
   --color-accent: #0d8a8a;        /* teal: active nav, primary buttons */
   --color-accent-dark: #0a6f6f;
-  --color-canvas: #f2f2f2;        /* page and sidebar background */
+  --color-canvas: #f2f2f2;        /* page background */
+  --color-sidebar: #2f353a;       /* dark slate left sidebar */
+  --color-sidebar-hover: #3b4248;
+  --color-sidebar-text: #d8dee2;
   --color-panel: #ffffff;
   --color-panel-head: #e2e2e2;    /* grey panel header bars */
   --color-line: #dddddd;          /* grid and table lines */

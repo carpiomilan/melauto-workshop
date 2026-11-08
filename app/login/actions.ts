@@ -11,7 +11,7 @@ export async function login(formData: FormData) {
   });
   // Same message for every failure: don't reveal which emails have accounts.
   if (error) redirect("/login?error=1");
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function logout() {

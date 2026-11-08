@@ -18,3 +18,15 @@ export const STATUS_LABEL: Record<string, string> = {
   ...Object.fromEntries(JOB_STATUSES),
   finalised: "Finalised",
 };
+
+export const STATUS_BADGE: Record<string, string> = {
+  booked: "bg-slate-100 text-slate-700",
+  in_progress: "bg-teal-100 text-teal-800",
+  waiting_parts: "bg-amber-100 text-amber-800",
+  waiting_approval: "bg-orange-100 text-orange-800",
+  inspection: "bg-sky-100 text-sky-800",
+  complete: "bg-emerald-100 text-emerald-800",
+  customer_notified: "bg-emerald-100 text-emerald-800",
+  awaiting_finalise: "bg-indigo-100 text-indigo-800",
+  finalised: "bg-ink text-white",
+};

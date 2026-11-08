@@ -9,39 +9,66 @@ const ddmmyyyy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "
 
 export default async function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
   const { supabase } = await requireStaff();
-  const { due: rawDue } = await searchParams;
+  const { due: rawDue, q: rawQ } = await searchParams;
   const dueOnly = rawDue === "1";
+  const q = typeof rawQ === "string" ? rawQ.replace(/[^\p{L}\p{N}@.' \-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40) : "";
   const today = todayISO();
   const in30Days = addDays(today, 30);
   const since = addDays(today, -180); // older dates are stale imports from WS, and would crowd out the upcoming ones
 
-  let q = supabase
+  let query = supabase
     .from("vehicles")
     .select("id, rego, year, make, model, next_service, last_service, odometer, customers(id, first_name, last_name, company_name, mobile, phone, preferred_contact)")
     .limit(200);
 
-  q = dueOnly
-    ? q.gte("next_service", since).lte("next_service", in30Days).order("next_service", { ascending: true })
-    : q.order("rego");
+  if (dueOnly) {
+    query = query.gte("next_service", since).lte("next_service", in30Days).order("next_service", { ascending: true });
+  } else {
+    query = query.order("rego");
+  }
 
-  const { data: vehicles, error } = await q;
+  if (q) {
+    const upper = q.toUpperCase().replace(/\s/g, "");
+    query = query.or(`rego.ilike.%${upper}%,vin.ilike.%${upper}%,make.ilike.%${q}%,model.ilike.%${q}%`);
+  }
+
+  const { data: vehicles, error } = await query;
   if (error) throw error;
 
   const btn = "border border-line px-3 py-1";
+  const dueHref = `/vehicles?${new URLSearchParams({ due: "1", ...(q ? { q } : {}) })}`;
+  const allHref = `/vehicles${q ? `?${new URLSearchParams({ q })}` : ""}`;
+  const clearHref = dueOnly ? "/vehicles?due=1" : "/vehicles";
+
   return (
     <section className={panel}>
       <div className={`${head} flex flex-wrap items-center gap-3`}>
         <h1 className="text-lg">{dueOnly ? "Service due" : "Vehicles"}</h1>
+        <form className="flex items-center gap-1 text-sm font-normal">
+          {dueOnly && <input type="hidden" name="due" value="1" />}
+          <input
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="Filter rego, VIN, make, model…"
+            aria-label="Filter vehicles"
+            className="w-56 rounded border border-line bg-panel px-2.5 py-1"
+          />
+          <button className="rounded border border-line bg-btn px-2.5 py-1 hover:bg-btn-active">Find</button>
+          {q && (
+            <Link href={clearHref} className="px-2 text-accent hover:underline">Clear</Link>
+          )}
+        </form>
         <div className="ml-auto flex text-sm font-normal" role="group" aria-label="Vehicle filter">
           <Link
-            href="/vehicles?due=1"
+            href={dueHref}
             aria-current={dueOnly ? "page" : undefined}
             className={`${btn} rounded-l ${dueOnly ? "bg-btn-active font-bold" : "bg-btn hover:bg-btn-active"}`}
           >
             Service due
           </Link>
           <Link
-            href="/vehicles"
+            href={allHref}
             aria-current={dueOnly ? undefined : "page"}
             className={`${btn} rounded-r border-l-0 ${dueOnly ? "bg-btn hover:bg-btn-active" : "bg-btn-active font-bold"}`}
           >
@@ -59,7 +86,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
       )}
       {vehicles.length === 0 ? (
         <p className="p-4 text-sm text-muted">
-          {dueOnly ? "No vehicles due for a service in the next 30 days." : "No vehicles yet."}
+          {q ? "No matching vehicles." : dueOnly ? "No vehicles due for a service in the next 30 days." : "No vehicles yet."}
         </p>
       ) : (
         <div className="overflow-x-auto">

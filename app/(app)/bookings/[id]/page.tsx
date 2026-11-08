@@ -25,43 +25,50 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
 
   const date = dateOf(b.starts_at);
   return (
-    <section className="overflow-hidden rounded border border-line bg-panel">
-      <h1 className="border-t-2 border-t-accent bg-panel-head px-4 py-2 text-lg font-bold">
-        Booking{b.cancelled_at && <span className="ml-2 text-red-700">(cancelled)</span>}
-      </h1>
-      <BookingForm
-        key={b.updated_at}
-        action={updateBooking.bind(null, id)}
-        updatedAt={b.updated_at}
-        saved={saved === "1"}
-        vehicle={vehicle}
-        mechanics={mechanics}
-        submitLabel="Save changes"
-        defaults={{
-          vehicleId: b.vehicle_id ?? "",
-          date,
-          startMin: minutesOfDay(b.starts_at),
-          duration: Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60_000),
-          staffId: b.staff_id ?? "",
-          title: b.title ?? "",
-          notes: b.notes ?? "",
-        }}
-      >
-        {b.invoice_id ? (
-          <Link href={`/jobs/${b.invoice_id}`} className="rounded border border-accent px-4 py-1.5 text-accent">
-            Go to job card
-          </Link>
-        ) : (
-          <SubmitButton pendingText="Opening…" formAction={openJobCard.bind(null, id)} className="rounded border border-accent px-4 py-1.5 text-accent">
-            Open job card
-          </SubmitButton>
-        )}
-        {!b.cancelled_at && (
-          <SubmitButton pendingText="Cancelling…" formAction={cancelBooking.bind(null, id, date)} className="ml-auto rounded border border-red-300 px-4 py-1.5 text-red-700">
-            Cancel booking
-          </SubmitButton>
-        )}
-      </BookingForm>
-    </section>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href={`/diary?date=${date}`} className="text-accent hover:underline">← Booking Diary</Link>
+        <span className="text-muted">/</span>
+        <span className="font-bold">{vehicle?.label || b.title || "Booking"}</span>
+      </div>
+      <section className="overflow-hidden rounded border border-line bg-panel">
+        <h1 className="border-t-2 border-t-accent bg-panel-head px-4 py-2 text-lg font-bold">
+          Booking{b.cancelled_at && <span className="ml-2 text-red-700">(cancelled)</span>}
+        </h1>
+        <BookingForm
+          key={b.updated_at}
+          action={updateBooking.bind(null, id)}
+          updatedAt={b.updated_at}
+          saved={saved === "1"}
+          vehicle={vehicle}
+          mechanics={mechanics}
+          submitLabel="Save changes"
+          defaults={{
+            vehicleId: b.vehicle_id ?? "",
+            date,
+            startMin: minutesOfDay(b.starts_at),
+            duration: Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60_000),
+            staffId: b.staff_id ?? "",
+            title: b.title ?? "",
+            notes: b.notes ?? "",
+          }}
+        >
+          {b.invoice_id ? (
+            <Link href={`/jobs/${b.invoice_id}`} className="rounded border border-accent px-4 py-1.5 text-accent">
+              Go to job card
+            </Link>
+          ) : (
+            <SubmitButton pendingText="Opening…" formAction={openJobCard.bind(null, id)} className="rounded border border-accent px-4 py-1.5 text-accent">
+              Open job card
+            </SubmitButton>
+          )}
+          {!b.cancelled_at && (
+            <SubmitButton pendingText="Cancelling…" formAction={cancelBooking.bind(null, id, date)} className="ml-auto rounded border border-red-300 px-4 py-1.5 text-red-700">
+              Cancel booking
+            </SubmitButton>
+          )}
+        </BookingForm>
+      </section>
+    </div>
   );
 }

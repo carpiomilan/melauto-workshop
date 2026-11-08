@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { addLine, deleteLine, updateJob } from "../actions";
-import { STATUS_LABEL } from "../statuses";
+import { STATUS_BADGE, STATUS_LABEL } from "../statuses";
 import { JobLines } from "./job-lines";
 import { JobDetailsForm } from "./job-details-form";
 
@@ -45,108 +45,127 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
 
   // Totals: JobLines shows the stored totals when finalised, otherwise an estimate.
   const inc = job.price_includes_tax ? "inc GST" : "ex GST";
+  const backTab = locked ? "/jobs?tab=invoices" : job.doc_type === "quote" ? "/jobs?tab=quotes" : "/jobs";
+  const docTitle = job.doc_type === "quote"
+    ? "Quote"
+    : job.doc_type === "credit_note"
+      ? `Credit ${job.invoice_number ?? ""}`
+      : job.invoice_number
+        ? `Invoice ${job.invoice_number}`
+        : "Job card";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-      <div className="grid content-start gap-4">
-        <section className={panel}>
-          <div className={`${head} flex flex-wrap items-center gap-2`}>
-            <span className="text-lg">
-              {job.doc_type === "quote" ? "Quote" : job.invoice_number ? `Invoice ${job.invoice_number}` : "Job card"}
-              {job.job_card_number && <span className="ml-2 font-normal text-muted">{job.job_card_number}</span>}
-            </span>
-            {locked && <span className="rounded bg-ink px-2 text-sm font-normal text-white">Finalised {ddmmyyyy(job.post_date)}</span>}
-            {job.voided && <span className="rounded bg-red-700 px-2 text-sm font-normal text-white">Voided</span>}
-          </div>
-          {locked ? (
-            <dl className="grid gap-2 p-4 sm:grid-cols-2">
-              <div><dt className="text-sm text-muted">Status</dt><dd>{STATUS_LABEL[job.job_status]}</dd></div>
-              <div><dt className="text-sm text-muted">Odometer</dt><dd>{job.odometer?.toLocaleString("en-AU") ?? "—"} km</dd></div>
-              <div className="sm:col-span-2"><dt className="text-sm text-muted">Work</dt><dd>{job.description}</dd></div>
-              {job.job_card_notes && <div className="sm:col-span-2"><dt className="text-sm text-muted">Notes</dt><dd className="whitespace-pre-wrap">{job.job_card_notes}</dd></div>}
-            </dl>
-          ) : (
-            <JobDetailsForm
-              key={job.updated_at}
-              action={updateJob.bind(null, id)}
-              updatedAt={job.updated_at}
-              saved={saved === "1"}
-              defaults={{
-                job_status: job.job_status,
-                odometer: job.odometer?.toString() ?? "",
-                description: job.description ?? "",
-                job_card_notes: job.job_card_notes ?? "",
-              }}
-            />
-          )}
-        </section>
-
-        <section className={panel}>
-          <h2 className={head}>Labour and parts</h2>
-          <JobLines
-            lines={lines.map((l) => ({
-              id: l.id, item_code: l.item_code, line_type: l.line_type, description: l.description,
-              quantity: Number(l.quantity), unit_price: Number(l.unit_price), line_amount: Number(l.line_amount),
-              line_subtotal: l.line_subtotal === null ? null : Number(l.line_subtotal),
-              line_gst: l.line_gst === null ? null : Number(l.line_gst),
-            }))}
-            locked={locked}
-            inc={inc}
-            stored={locked ? { subtotal: Number(job.subtotal), gst: Number(job.gst), total: Number(job.total) } : null}
-            addAction={addLine.bind(null, id)}
-            removeAction={deleteLine.bind(null, id)}
-          />
-        </section>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href={backTab} className="text-accent hover:underline">← Transaction Centre</Link>
+        <span className="text-muted">/</span>
+        <span className="font-bold">{docTitle}{job.job_card_number ? ` · ${job.job_card_number}` : ""}</span>
+        <span className={`rounded px-2 py-0.5 text-xs ${STATUS_BADGE[job.job_status] ?? "bg-canvas"}`}>
+          {STATUS_LABEL[job.job_status] ?? job.job_status}
+        </span>
       </div>
 
-      <aside className="grid content-start gap-4">
-        <section className={panel}>
-          <h2 className={head}>Customer</h2>
-          <div className="p-4 text-sm">
-            {c ? (
-              <>
-                <Link href={`/customers/${c.id}`} className="font-bold text-accent hover:underline">{customerName(c)}</Link>
-                {c.mobile && <p>Mobile: {c.mobile}</p>}
-                {c.phone && <p>Phone: {c.phone}</p>}
-                {c.email && <p>{c.email}</p>}
-                {c.cash_or_account === "account" && <p className="mt-1 text-amber-700">Account customer</p>}
-                {c.notes && <p className="mt-2 text-muted">{c.notes}</p>}
-              </>
-            ) : <p className="text-muted">No customer</p>}
-          </div>
-        </section>
-        <section className={panel}>
-          <h2 className={head}>Vehicle</h2>
-          <div className="p-4 text-sm">
-            {v ? (
-              <>
-                <Link href={`/vehicles/${v.id}`} className="text-lg font-bold text-accent hover:underline">{v.rego ?? "No rego"}</Link>
-                <p>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</p>
-                {v.vin && <p className="text-muted">VIN {v.vin}</p>}
-                {v.next_service && <p className="mt-1">Next service due {ddmmyyyy(v.next_service)}</p>}
-              </>
-            ) : <p className="text-muted">No vehicle</p>}
-          </div>
-        </section>
-        <section className={panel}>
-          <h2 className={head}>Last visits</h2>
-          {history.data.length === 0 ? (
-            <p className="p-4 text-sm text-muted">No previous invoices for this vehicle.</p>
-          ) : (
-            <ul className="text-sm">
-              {history.data.map((h) => (
-                <li key={h.id} className="border-b border-line px-4 py-2 last:border-b-0">
-                  <Link href={`/jobs/${h.id}`} className="text-accent hover:underline">
-                    {ddmmyyyy(h.post_date)} · {h.invoice_number}
-                  </Link>
-                  <span className="float-right">{money(h.total)}</span>
-                  <div className="text-muted">{h.description}{h.odometer ? ` · ${h.odometer.toLocaleString("en-AU")} km` : ""}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </aside>
+      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+        <div className="grid content-start gap-4">
+          <section className={panel}>
+            <div className={`${head} flex flex-wrap items-center gap-2`}>
+              <span className="text-lg">
+                {docTitle}
+                {job.job_card_number && <span className="ml-2 font-normal text-muted">{job.job_card_number}</span>}
+              </span>
+              {locked && <span className="rounded bg-ink px-2 text-sm font-normal text-white">Finalised {ddmmyyyy(job.post_date)}</span>}
+              {job.voided && <span className="rounded bg-red-700 px-2 text-sm font-normal text-white">Voided</span>}
+            </div>
+            {locked ? (
+              <dl className="grid gap-2 p-4 sm:grid-cols-2">
+                <div><dt className="text-sm text-muted">Status</dt><dd>{STATUS_LABEL[job.job_status]}</dd></div>
+                <div><dt className="text-sm text-muted">Odometer</dt><dd>{job.odometer?.toLocaleString("en-AU") ?? "—"} km</dd></div>
+                <div className="sm:col-span-2"><dt className="text-sm text-muted">Work</dt><dd>{job.description}</dd></div>
+                {job.job_card_notes && <div className="sm:col-span-2"><dt className="text-sm text-muted">Notes</dt><dd className="whitespace-pre-wrap">{job.job_card_notes}</dd></div>}
+              </dl>
+            ) : (
+              <JobDetailsForm
+                key={job.updated_at}
+                action={updateJob.bind(null, id)}
+                updatedAt={job.updated_at}
+                saved={saved === "1"}
+                defaults={{
+                  job_status: job.job_status,
+                  odometer: job.odometer?.toString() ?? "",
+                  description: job.description ?? "",
+                  job_card_notes: job.job_card_notes ?? "",
+                }}
+              />
+            )}
+          </section>
+
+          <section className={panel}>
+            <h2 className={head}>Labour and parts</h2>
+            <JobLines
+              lines={lines.map((l) => ({
+                id: l.id, item_code: l.item_code, line_type: l.line_type, description: l.description,
+                quantity: Number(l.quantity), unit_price: Number(l.unit_price), line_amount: Number(l.line_amount),
+                line_subtotal: l.line_subtotal === null ? null : Number(l.line_subtotal),
+                line_gst: l.line_gst === null ? null : Number(l.line_gst),
+              }))}
+              locked={locked}
+              inc={inc}
+              stored={locked ? { subtotal: Number(job.subtotal), gst: Number(job.gst), total: Number(job.total) } : null}
+              addAction={addLine.bind(null, id)}
+              removeAction={deleteLine.bind(null, id)}
+            />
+          </section>
+        </div>
+
+        <aside className="grid content-start gap-4">
+          <section className={panel}>
+            <h2 className={head}>Customer</h2>
+            <div className="p-4 text-sm">
+              {c ? (
+                <>
+                  <Link href={`/customers/${c.id}`} className="font-bold text-accent hover:underline">{customerName(c)}</Link>
+                  {c.mobile && <p>Mobile: {c.mobile}</p>}
+                  {c.phone && <p>Phone: {c.phone}</p>}
+                  {c.email && <p>{c.email}</p>}
+                  {c.cash_or_account === "account" && <p className="mt-1 text-amber-700">Account customer</p>}
+                  {c.notes && <p className="mt-2 text-muted">{c.notes}</p>}
+                </>
+              ) : <p className="text-muted">No customer</p>}
+            </div>
+          </section>
+          <section className={panel}>
+            <h2 className={head}>Vehicle</h2>
+            <div className="p-4 text-sm">
+              {v ? (
+                <>
+                  <Link href={`/vehicles/${v.id}`} className="text-lg font-bold text-accent hover:underline">{v.rego ?? "No rego"}</Link>
+                  <p>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</p>
+                  {v.vin && <p className="text-muted">VIN {v.vin}</p>}
+                  {v.next_service && <p className="mt-1">Next service due {ddmmyyyy(v.next_service)}</p>}
+                </>
+              ) : <p className="text-muted">No vehicle</p>}
+            </div>
+          </section>
+          <section className={panel}>
+            <h2 className={head}>Last visits</h2>
+            {history.data.length === 0 ? (
+              <p className="p-4 text-sm text-muted">No previous invoices for this vehicle.</p>
+            ) : (
+              <ul className="text-sm">
+                {history.data.map((h) => (
+                  <li key={h.id} className="border-b border-line px-4 py-2 last:border-b-0">
+                    <Link href={`/jobs/${h.id}`} className="text-accent hover:underline">
+                      {ddmmyyyy(h.post_date)} · {h.invoice_number}
+                    </Link>
+                    <span className="float-right">{money(h.total)}</span>
+                    <div className="text-muted">{h.description}{h.odometer ? ` · ${h.odometer.toLocaleString("en-AU")} km` : ""}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
