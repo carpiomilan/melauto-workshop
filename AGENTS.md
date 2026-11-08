@@ -279,7 +279,14 @@ that in §6 so the next Claude session reviews the diff.
   with PITR, but the add-on itself isn't visible to the read-only MCP: user to confirm the
   "Point in time" tab under Database → Backups. If confirmed, all three go-live backup
   invariants are met. **Vercel `milan-3859` on Pro (verified 2026-11-08)**, so commercial use
-  is allowed. **No blockers left for a live trial import** (user decision to run it).
+  is allowed.
+- **LIVE TRIAL IMPORT DONE (2026-11-08)** from the 2026-11-07 export: verified on live,
+  2,438 customers, 2,396 vehicles, 751 products, 5,332 invoices (5,102 finalised, all with
+  customer, 4,981 with vehicle), 22,311 lines, total $2,697,965.06 exact. **WS is still the
+  system of record**: staff keep working in WS; nothing new is entered in both. At cutover:
+  clear the business tables (keep staff), re-export, re-import. A reset script for that
+  still needs writing. Agents now see real data through the MCP: query counts/aggregates
+  only, never select customer rows into chat.
 - **Pushing migrations:** start the one-line push in the user's terminal tab with
   `run_in_terminal` so they type the password there. The chat's `!` prompt is a separate
   shell with no TTY: `PW` is empty there and each attempt is a failed login (3 today).
@@ -519,3 +526,6 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   `window.next.router.push` is handy for timing client navigations; never print picker
   labels when testing on real data. Live signed-in speed still to be confirmed by the user
   (agents can't sign in to prod). Cold starts on Vercel Hobby remain.
+- 2026-11-08 · Claude Code / Opus 5.5 · Ran the import against live (user typed the DB
+  password in a terminal tab; psql from the local Supabase container, piped in because the
+  terminal tool rejects `docker exec … < file`). All checks matched to the cent.
