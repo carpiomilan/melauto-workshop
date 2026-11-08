@@ -231,8 +231,8 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Open decision (user is testing with their dad):** `updateBooking` now stays on `/bookings/{id}?saved=1`; Claude recommends going back to `/diary?date=…` (one-line change in `app/(app)/bookings/actions.ts`). Not deployed yet.
-- **Fallback UI queue complete and reviewed by Claude (2026-11-08); local only, not deployed.** Built: (1) diary week view, (2) tablet pointer-event drag, (3) `?saved=1` confirmation on edit forms, (4) `/vehicles?due=1` service-due list + header link. Next: **B4b invoicing** `[Opus / high]`, Claude only.
+- **Open decision (user is testing with their dad):** `updateBooking` now stays on `/bookings/{id}?saved=1`; Claude recommends going back to `/diary?date=…` (one-line change in `app/(app)/bookings/actions.ts`). Deployed.
+- **Fallback UI queue complete, reviewed by Claude and deployed to production (2026-11-08, `workshop-cy8unp8o8`; upload checked clean).** Built: (1) diary week view, (2) tablet pointer-event drag, (3) `?saved=1` confirmation on edit forms, (4) `/vehicles?due=1` service-due list + header link. Next: **B4b invoicing** `[Opus / high]`, Claude only.
 - **B4a done (2026-11-08). Migration `20261108020738_customer_search_name` pushed live and verified (2,438/2,438 rows). Deployed to production 2026-11-08** (`dpl_CLwQk1hFuN3BDvu1VvLpQA3ka6jM`, Ready; upload checked: no `exports/`, `.env*` or `.claude`). Header search (rego, old rego, VIN, name, phone, email, invoice/job number) → `/search`; customer and vehicle pages (edit, conflict-safe; invoices; service history across owners; previous regos); add customer/vehicle with duplicate checks; change owner; walk-in flow from the booking picker (new customer → new vehicle → back to the booking with it chosen); job card links to both. Next: **B4b invoicing** `[Opus / high]`.
 - **B1b done and live.** Migration `20261107114139_staff_and_roles` pushed to the remote
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
