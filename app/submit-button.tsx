@@ -9,11 +9,15 @@ export function SubmitButton({
   pendingText,
   className,
   formAction,
+  name,
+  value,
 }: {
   children: React.ReactNode;
   pendingText: string;
   className?: string;
   formAction?: (formData: FormData) => void | Promise<void>;
+  name?: string;
+  value?: string;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -21,6 +25,8 @@ export function SubmitButton({
       disabled={pending}
       aria-disabled={pending}
       formAction={formAction}
+      name={name}
+      value={value}
       className={`${className ?? ""} disabled:opacity-60`}
     >
       {pending ? pendingText : children}

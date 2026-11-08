@@ -77,14 +77,15 @@ export function PaymentForm({ action, balance, today, refund = false, deposit = 
 }
 
 /** Voids a document (fresh unpaid invoice, or an open job card/quote/draft). One way, so it confirms. */
-export function VoidForm({ action, what = "invoice" }: { action: Action; what?: string }) {
+export function VoidForm({ action, what = "invoice", copy }: { action: Action; what?: string; copy?: boolean }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return (
     <form
       key={state.n}
       action={formAction}
       onSubmit={(e) => {
-        if (!confirm(`Void this ${what}?\n\nIt stays on file marked VOID and can't be changed or un-voided.`)) e.preventDefault();
+        const andCopy = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "copy";
+        if (!confirm(`Void this ${what}${andCopy ? " and copy it to a new job card" : ""}?\n\nIt stays on file marked VOID and can't be changed or un-voided.`)) e.preventDefault();
       }}
       className="grid gap-2 p-4 text-sm"
     >
@@ -92,9 +93,15 @@ export function VoidForm({ action, what = "invoice" }: { action: Action; what?: 
       <label className="flex flex-col gap-1">Reason for voiding
         <input name="void_reason" required maxLength={200} defaultValue={state.values?.void_reason ?? ""} placeholder={what === "invoice" ? "e.g. Raised against the wrong customer" : "e.g. Customer cancelled"} className={field} />
       </label>
-      <div>
+      <div className="flex flex-wrap gap-2">
+        {copy && (
+          <SubmitButton name="then" value="copy" pendingText="Voiding…" className="rounded bg-accent px-3 py-1.5 font-bold text-white hover:bg-accent-dark">
+            Void and copy to a new job card
+          </SubmitButton>
+        )}
         <SubmitButton pendingText="Voiding…" className="rounded border border-red-700 px-3 py-1.5 text-red-700 hover:bg-red-50">Void {what}</SubmitButton>
       </div>
+      {copy && <p className="text-xs text-muted">The copy has the same customer, vehicle, notes and lines. Fix it, then finalise it again (it gets a new number).</p>}
     </form>
   );
 }

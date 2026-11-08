@@ -263,7 +263,52 @@ export async function voidInvoice(id: string, prev: FormState, formData: FormDat
   revalidatePath(`/jobs/${id}`);
   revalidatePath("/jobs");
   revalidatePath("/dashboard");
+  if (formData.get("then") === "copy") redirect(`/jobs/${await copyDocument(supabase, id)}`);
   redirect(`/jobs/${id}`);
+}
+
+/**
+ * New open job card with the same customer, vehicle, notes and lines (stored amounts and
+ * costs copied as they were) as an existing document. Used after voiding a fresh invoice,
+ * so it can be fixed and finalised again under a new number.
+ */
+async function copyDocument(supabase: Awaited<ReturnType<typeof staffClient>>, id: string): Promise<string> {
+  const { data: src, error } = await supabase
+    .from("invoices")
+    .select("customer_id, vehicle_id, description, notes, job_card_notes, odometer, customer_order_number, price_includes_tax, invoice_lines(*)")
+    .eq("id", id)
+    .single();
+  if (error) throw error;
+  const { data: copy, error: insertError } = await supabase
+    .from("invoices")
+    .insert({
+      doc_type: "invoice", customer_id: src.customer_id, vehicle_id: src.vehicle_id, description: src.description,
+      notes: src.notes, job_card_notes: src.job_card_notes, odometer: src.odometer,
+      customer_order_number: src.customer_order_number, price_includes_tax: src.price_includes_tax,
+    })
+    .select("id")
+    .single();
+  if (insertError) throw insertError;
+  const lines = [...src.invoice_lines].sort((a, b) => a.line_no - b.line_no);
+  if (lines.length) {
+    const { error: linesError } = await supabase.from("invoice_lines").insert(
+      lines.map((l, i) => ({
+        invoice_id: copy.id, line_no: i + 1, product_id: l.product_id, line_type: l.line_type, item_code: l.item_code,
+        description: l.description, quantity: l.quantity, unit_price: l.unit_price, unit_gst: l.unit_gst, unit_cost: l.unit_cost,
+        line_subtotal: l.line_subtotal, line_gst: l.line_gst, line_amount: l.line_amount,
+      })),
+    );
+    if (linesError) throw linesError;
+  }
+  revalidatePath("/jobs");
+  return copy.id;
+}
+
+/** Copies a voided invoice into a new job card (if "Void and copy" was interrupted, or to redo it later). */
+export async function copyToNewJob(id: string) {
+  if (!UUID.test(id)) throw new Error("Bad invoice");
+  const supabase = await staffClient();
+  redirect(`/jobs/${await copyDocument(supabase, id)}`);
 }
 
 /**

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, convertQuote, convertToQuote, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, convertToQuote, copyToNewJob, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
 import { FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
@@ -217,6 +217,11 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                 {job.void_reason}
                 {job.voided_at && <span className="block text-muted">on {ddmmyyyy(job.voided_at.slice(0, 10))}</span>}
               </p>
+              {locked && isInvoice && (
+                <form action={copyToNewJob.bind(null, id)} className="px-4 pb-4">
+                  <button className="rounded border border-line bg-white px-3 py-1.5 text-sm hover:bg-panel-head">Copy to a new job card</button>
+                </form>
+              )}
             </section>
           )}
           {locked && (isInvoice || isCredit) && !job.voided && xeroConfigured() && (
@@ -286,7 +291,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                     <p className="mt-1 text-xs text-muted">Copies this invoice&apos;s lines. Remove what isn&apos;t being credited, then finalise it.</p>
                   </form>
                   {voidable ? (
-                    <VoidForm action={voidInvoice.bind(null, id)} />
+                    <VoidForm action={voidInvoice.bind(null, id)} copy />
                   ) : (
                     <p className="p-4 text-xs text-muted">
                       {job.imported_id ? "Imported from Workshop Software (already in Xero), so it can't be voided here." : "Has payments or credits, so it can't be voided."}
