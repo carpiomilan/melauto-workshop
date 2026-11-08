@@ -315,20 +315,42 @@ that in §6 so the next Claude session reviews the diff.
   Left alone; recheck if Supabase changes it.
 
 ### Next — build track (agents, in order, fake data only)
-- **B1c. Backups** `[Opus / high]`: scheduled `pg_dump` to separate storage plus one
-  tested restore. PITR (paid) is turned on before real data goes in, not needed for
-  the fake-data phase.
-- **B2. Draft schema** `[Opus / high]`, from the vendor import schema
-  (`docs/ws-analysis.md` appendix) as migrations, marked DRAFT. Skip marine, trailer,
-  multi-engine and sales fields. Seed with fake data. Expect changes once the export lands.
-- **B3. Booking diary and job card prototype** `[Sonnet / medium]` on seed data. Show
-  it to staff early. The diary is the biggest adoption risk, so get feedback before
-  polishing.
-- **B4a. Search** (rego, phone) `[Sonnet / medium]`.
-- **B4b. New-invoice GST maths** `[Opus / high]`. Doesn't depend on the accountant.
-- **B5. Xero sync against the Xero Demo Company** `[Opus / high]`. Account codes go in
-  a settings table (product type → account) so the accountant's answers are data
-  changes, not code changes. Scope is invoices, contacts and customer payments.
+B1 (a, b, c), B2, B3 and B4a are done and live. What's left:
+- **B4b. Invoicing** `[Opus / high]`, Claude only: finalise a job card into an invoice,
+  numbering that continues from WS, GST maths (replace the placeholder in
+  `app/(app)/jobs/actions.ts addLine`), print/email, record payments.
+- **B5. Xero sync against the Xero Demo Company** `[Opus / high]`, Claude only. Account
+  codes go in a settings table (product type → account) so the accountant's answers are
+  data changes, not code changes. Scope is invoices, contacts and customer payments.
+- **Cutover reset script** `[Opus / high]`, Claude only: clear business tables (keep
+  staff), re-import.
+
+**Fallback queue for non-Claude agents** (UI only, `[Sonnet / medium]`, in order). Pick
+from here when Claude is out of usage:
+1. **Diary week view**: a week toggle next to the day view in `app/(app)/diary/`, same
+   data and booking links, no drag needed in week view.
+2. **Tablet drag in the diary**: pointer events alongside the existing native HTML drag
+   (`useOptimistic` stays). Test with touch emulation.
+3. **"Saved." confirmation on edit forms**: customer, vehicle, booking and job details
+   forms are keyed on `updated_at`, so the success note vanishes on remount. Show a short
+   note that survives it (e.g. `?saved=1` on the redirect or state lifted above the key).
+4. **Service-due list**: `/vehicles?due=1`, vehicles whose `next_service` has passed or is
+   within 30 days, with owner phone and a Book link. Read-only page, no reminders sent.
+
+Rules for fallback agents: don't touch `supabase/migrations/`, RLS, `scripts/import-ws.py`,
+backups, or anything invoice/GST/Xero. If a task needs a schema change, stop and leave a
+note in §5 Now for Claude. Never deploy, push migrations or connect to the live database;
+work on the local stack only (below). Commit locally; the user pushes.
+
+**Local setup for any agent:** Docker running, then
+`supabase start -x imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor`
+and `supabase db reset` (fake seed). Put `NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` from `supabase status`
+into the shell's environment for `npm run dev` (don't edit `.env.local`: it holds the
+live project's URL and key, and dev must never point at live). Create a local login in Studio (http://127.0.0.1:54323 → Authentication →
+Add user, auto-confirm, a made-up `@example.test` email) and give it a staff row with the
+SQL under "Adding staff" above (role `admin`). Checks before committing: `npx tsc --noEmit`,
+`npm run lint`, `npm run build`, `supabase test db` (48 checks).
 
 ### Blocked — waits on real data or answers
 | Item | Waiting on |
@@ -536,3 +558,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
   terminal tool rejects `docker exec … < file`). All checks matched to the cent.
 - 2026-11-08 · Claude Code / Opus 5.5 · B4a built and tested on fake data. · Gotcha: Next 16 keeps a visited page mounted (Activity), so returning to `/bookings/new` with a new `?vehicle=` kept the old picker state. Prefilled "new" forms are now keyed on their prefill (`key={vehicle?.id}` etc.); do the same for any new prefilled form. Edit forms keyed on `updated_at` lose the "Saved." note on remount (same as the job card); fine for now. `make-local-staff.mjs` must run from the project folder.
 - 2026-11-08 · Claude Code / Opus 5.5 · B4a deployed. · The auto-mode classifier blocks `vercel deploy --prod` unless the user has asked for that deploy in chat. To check an upload: `vercel inspect <url>` for the `dpl_` id, then `vercel api /v6/deployments/<id>/files` (look under `src`).
+- 2026-11-08 · Claude Code / Opus 5.5 · Handover to Antigravity (Claude usage ran out). Rewrote §5 build track: done items removed, Claude-only items marked, a UI-only fallback queue with rules and local setup added. · Antigravity: start at fallback item 1. B4b is Claude's.
