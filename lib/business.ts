@@ -3,9 +3,9 @@
 // missing. Not secret, so they live in code.
 export const BUSINESS = {
   name: "Mel Auto Care",
-  abn: null as string | null, // e.g. "12 345 678 901"
-  address: null as string | null, // street, suburb, state, postcode
-  phone: null as string | null,
+  abn: "88 219 383 752" as string | null,
+  address: "14/20 Prosperity Street, Truganina VIC 3029" as string | null,
+  phone: "0403 590 048" as string | null,
   email: null as string | null,
   website: "melautocare.com.au",
   paymentNote: null as string | null, // e.g. bank details for direct deposit, or terms
