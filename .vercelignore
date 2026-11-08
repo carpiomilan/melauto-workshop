@@ -1,11 +1,11 @@
 # The Vercel CLI does NOT read .gitignore. Anything not listed here is uploaded on deploy.
 # Real customer data must never leave this machine except into the business's own DB.
-exports/
-data/
+exports
+data
 *.sql.gz
 *.csv
 .env*
 !.env.example
-.claude/
+.claude
 supabase/.temp/
 supabase/.branches/

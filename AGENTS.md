@@ -230,7 +230,8 @@ that in §6 so the next Claude session reviews the diff.
 - **B1 is done (B1a, B1b, B1c).** Backups run nightly and the restore test passed on a
   real backup 2026-11-08.
 - **B2 done and live** (2026-11-08). 10 tables, all RLS, no seed data on live.
-- **B3 prototype built and tested locally, not deployed.** Diary day view (mechanic
+- **B3 prototype LIVE (2026-11-08).** Live DB still has no customer data; the admin adds
+  mechanics at `/staff` so the diary gets columns. Diary day view (mechanic
   columns + Unassigned, drag to move/reassign, click empty slot to book, click to edit),
   booking create/edit/cancel, open job card from a booking, job card (status, notes,
   odometer, lines with add/remove, estimate totals, last visits), open-jobs list.
@@ -262,8 +263,9 @@ that in §6 so the next Claude session reviews the diff.
   `docker exec -i supabase_db_workshop_software psql -U postgres -d postgres -v ON_ERROR_STOP=1 < exports/import.sql`.
   **Before a live import:** push migrations `…145623`, `…153104` and `…010351`; PITR
   on; paid hosting tiers.
-- **Staff management + multi-device safety built and tested locally (2026-11-08), not
-  deployed.** Admins add staff (login email + temporary password + role), change roles,
+- **Staff management + multi-device safety LIVE (2026-11-08)** with the B3 prototype
+  (migrations through `…010351` pushed, `SUPABASE_SECRET_KEY` set in Vercel, deploy upload
+  verified free of `exports/` data). Admins add staff (login email + temporary password + role), change roles,
   deactivate, and reset passwords at `/staff`; everyone changes their own password at
   `/account`. DB trigger keeps at least one active admin (migration `…010351`). Sign out
   is this-device-only. Job card details and booking edits are conflict-safe (hidden
