@@ -55,6 +55,40 @@ export function formatDay(dateISO: string): string {
   }).format(new Date(`${dateISO}T12:00:00Z`));
 }
 
+export function formatShortDay(dateISO: string): string {
+  return new Intl.DateTimeFormat("en-AU", {
+    timeZone: "UTC", weekday: "short", day: "numeric", month: "short",
+  }).format(new Date(`${dateISO}T12:00:00Z`));
+}
+
+/** Monday (YYYY-MM-DD) of the Mon–Sun week containing `dateISO`. */
+export function startOfWeek(dateISO: string): string {
+  const dow = new Date(`${dateISO}T12:00:00Z`).getUTCDay();
+  return addDays(dateISO, dow === 0 ? -6 : 1 - dow);
+}
+
+export function formatWeekRange(mondayISO: string): string {
+  const sundayISO = addDays(mondayISO, 6);
+  const start = new Date(`${mondayISO}T12:00:00Z`);
+  const end = new Date(`${sundayISO}T12:00:00Z`);
+  const sameMonth = start.getUTCMonth() === end.getUTCMonth();
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  const endStr = new Intl.DateTimeFormat("en-AU", {
+    timeZone: "UTC", day: "numeric", month: "long", year: "numeric",
+  }).format(end);
+  if (sameMonth && sameYear) return `${start.getUTCDate()}–${endStr}`;
+  const startStr = new Intl.DateTimeFormat("en-AU", {
+    timeZone: "UTC", day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }),
+  }).format(start);
+  return `${startStr} – ${endStr}`;
+}
+
+/** Compact 12-hour label for minutes since midnight, e.g. 510 → "8:30am". */
+export function slotLabel(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  return `${((h + 11) % 12) + 1}${minutes % 60 ? `:${String(minutes % 60).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+}
+
 /** "HH:MM" for a minutes-of-day value, for <input type="time">. */
 export function hhmm(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

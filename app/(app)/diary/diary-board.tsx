@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
+import { slotLabel } from "@/lib/time";
 import { moveBooking } from "./actions";
 
 export type DiaryBooking = {
   id: string;
+  date: string; // YYYY-MM-DD in Melbourne
   startMin: number; // minutes since local midnight
   endMin: number;
   staffId: string | null;
+  staffName: string;
   title: string;
   rego: string;
   customer: string;
@@ -21,11 +24,6 @@ const DAY_START = 7 * 60; // 7:00am
 const DAY_END = 18 * 60; // 6:00pm
 const PX = 1.2; // pixels per minute (36px per half-hour row)
 const SNAP = 15; // minutes
-
-const label = (m: number) => {
-  const h = Math.floor(m / 60);
-  return `${((h + 11) % 12) + 1}${m % 60 ? `:${String(m % 60).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
-};
 
 // ponytail: native HTML drag and drop, so dragging works with a mouse but not on
 // touch screens. Add pointer-event dragging if staff use the diary on tablets.
@@ -80,7 +78,7 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
           <div className="h-9 border-b border-line" />
           {rows.map((m) => (
             <div key={m} style={{ height: 30 * PX }} className="border-b border-line pr-2 text-right text-xs text-muted">
-              {label(m)}
+              {slotLabel(m)}
             </div>
           ))}
         </div>
@@ -114,7 +112,7 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
                     className="absolute inset-x-1 cursor-grab overflow-hidden rounded border-l-4 border-accent bg-teal-50 px-2 py-1 text-xs shadow-sm hover:bg-teal-100"
                     style={{ top: (b.startMin - DAY_START) * PX, height: Math.max((b.endMin - b.startMin) * PX - 2, 20) }}
                   >
-                    <span className="font-bold">{label(b.startMin)}–{label(b.endMin)}</span>{" "}
+                    <span className="font-bold">{slotLabel(b.startMin)}–{slotLabel(b.endMin)}</span>{" "}
                     {b.rego && <span className="font-bold">{b.rego}</span>}
                     {b.hasJobCard && <span className="ml-1 rounded bg-accent px-1 text-white">JC</span>}
                     <div className="truncate">{b.title}</div>

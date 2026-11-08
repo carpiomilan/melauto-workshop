@@ -211,9 +211,9 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | B4a duplicate rules: same VIN blocks (it's the same car: open it, use Change owner); same rego (current or past) warns with a "different car" tick; same mobile/phone/email warns with a "new customer" tick | VIN is the key; plates move between cars; families share phones |
 | 2026-11-08 | Change owner moves the vehicle only; past invoices keep the customer they were billed to | Ownership history stays truthful (same rule as the import) |
 | 2026-11-08 | Customer search uses a generated `customers.search_name` column (migration `…020738`) | One ilike covers "first last", "last" and company names |
+| 2026-11-08 | Diary week view is a 7-column Mon–Sun stacked-card board (`?view=week`), server-rendered | Multiple 8am drop-offs on the same day never overlap; day headers drill into the day view |
 
 ### 4b. Ruled out (so nobody re-suggests them)
-
 | Idea | Why not |
 |---|---|
 | Full feature parity on day one | Months of work. Build features when their absence hurts. |
@@ -228,6 +228,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Fallback UI item 1 (diary week view) done locally (2026-11-08).** Day/Week toggle at `/diary?view=week`, Mon–Sun columns with day drill-down, `+` quick-book links, and week prev/today/next navigation. Next in fallback queue: item 2 (tablet drag in the diary).
 - **B4a done (2026-11-08). Migration `20261108020738_customer_search_name` pushed live and verified (2,438/2,438 rows). Deployed to production 2026-11-08** (`dpl_CLwQk1hFuN3BDvu1VvLpQA3ka6jM`, Ready; upload checked: no `exports/`, `.env*` or `.claude`). Header search (rego, old rego, VIN, name, phone, email, invoice/job number) → `/search`; customer and vehicle pages (edit, conflict-safe; invoices; service history across owners; previous regos); add customer/vehicle with duplicate checks; change owner; walk-in flow from the booking picker (new customer → new vehicle → back to the booking with it chosen); job card links to both. Next: **B4b invoicing** `[Opus / high]`.
 - **B1b done and live.** Migration `20261107114139_staff_and_roles` pushed to the remote
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
@@ -327,8 +328,7 @@ B1 (a, b, c), B2, B3 and B4a are done and live. What's left:
 
 **Fallback queue for non-Claude agents** (UI only, `[Sonnet / medium]`, in order). Pick
 from here when Claude is out of usage:
-1. **Diary week view**: a week toggle next to the day view in `app/(app)/diary/`, same
-   data and booking links, no drag needed in week view.
+1. ~~**Diary week view**~~: done locally (2026-11-08).
 2. **Tablet drag in the diary**: pointer events alongside the existing native HTML drag
    (`useOptimistic` stays). Test with touch emulation.
 3. **"Saved." confirmation on edit forms**: customer, vehicle, booking and job details
@@ -378,6 +378,7 @@ SQL under "Adding staff" above (role `admin`). Checks before committing: `npx ts
 6. Answer the open questions in `PLAN.md` §6.
 
 ### Done (recent, keep about 10, older lives in git)
+- 2026-11-08 — Diary week view (local): Day/Week toggle, Mon–Sun board, week navigation and quick-book links.
 - 2026-11-08 — B4a: search, customer and vehicle pages, duplicate checks, change owner, walk-in booking flow (verified in the browser on fake data; 48 pgTAP, build clean).
 - 2026-11-07 — Wrote `PLAN.md` (extraction strategy, MVP scope, traps, stack, Xero).
 - 2026-11-07 — Created this file as the cross-agent handover.
@@ -559,3 +560,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-08 · Claude Code / Opus 5.5 · B4a built and tested on fake data. · Gotcha: Next 16 keeps a visited page mounted (Activity), so returning to `/bookings/new` with a new `?vehicle=` kept the old picker state. Prefilled "new" forms are now keyed on their prefill (`key={vehicle?.id}` etc.); do the same for any new prefilled form. Edit forms keyed on `updated_at` lose the "Saved." note on remount (same as the job card); fine for now. `make-local-staff.mjs` must run from the project folder.
 - 2026-11-08 · Claude Code / Opus 5.5 · B4a deployed. · The auto-mode classifier blocks `vercel deploy --prod` unless the user has asked for that deploy in chat. To check an upload: `vercel inspect <url>` for the `dpl_` id, then `vercel api /v6/deployments/<id>/files` (look under `src`).
 - 2026-11-08 · Claude Code / Opus 5.5 · Handover to Antigravity (Claude usage ran out). Rewrote §5 build track: done items removed, Claude-only items marked, a UI-only fallback queue with rules and local setup added. · Antigravity: start at fallback item 1. B4b is Claude's.
+- 2026-11-08 · Antigravity / Gemini (High) · Fallback item 1: built diary week view (`?view=week`, Mon–Sun columns, week prev/today/next, day drill-down and `+` quick-book links). · Files changed for Claude review: `lib/time.ts`, `app/(app)/diary/page.tsx`, `app/(app)/diary/diary-board.tsx`, `app/(app)/diary/diary-week.tsx`.
