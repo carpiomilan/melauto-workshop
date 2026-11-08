@@ -144,7 +144,7 @@ function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>
     setPrice(o?.price === null || o?.price === undefined ? "" : o.price.toFixed(2));
   }
   return (
-    <form action={add} className="grid grid-cols-2 items-end gap-2 border-t border-line bg-canvas p-3 lg:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto]">
+    <form action={add} className="grid grid-cols-2 items-start gap-2 border-t border-line bg-canvas p-3 lg:grid-cols-[minmax(0,1.6fr)_7rem_minmax(0,1.4fr)_5rem_7rem_auto]">
           {error && <p role="alert" className="col-span-2 rounded border border-red-300 bg-red-50 p-2 text-sm lg:col-span-6">{error}</p>}
           <div className="col-span-2 flex min-w-0 flex-col gap-1 text-sm lg:col-span-1">
             Product
@@ -168,7 +168,7 @@ function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>
             Unit {inc}
             <input name="unit_price" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0.00" className={field} />
           </label>
-          <button className="rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Add</button>
+          <button className="mt-6 rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Add</button>
     </form>
   );
 }
