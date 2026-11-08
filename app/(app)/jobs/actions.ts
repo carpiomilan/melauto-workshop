@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
-import { UUID } from "@/lib/format";
+import { DATE, UUID } from "@/lib/format";
 import { CONFLICT_MESSAGE, failed, type FormState } from "@/lib/form-state";
-import { JOB_STATUSES, LINE_TYPES } from "./statuses";
+import { lineMoney } from "@/lib/gst";
+import { todayISO } from "@/lib/time";
+import { JOB_STATUSES, LINE_TYPES, PAYMENT_METHODS } from "./statuses";
 
 async function staffClient() {
   const { supabase, staff } = await requireStaff();
@@ -48,9 +50,6 @@ export async function updateJob(id: string, prev: FormState, formData: FormData)
   redirect(`/jobs/${id}?saved=1`);
 }
 
-// ponytail: placeholder GST maths for the prototype, matching how the shop prices (GST
-// included): line GST = 1/11 of the line total, in whole cents, unless the product is
-// GST-free. Ex-GST invoices add 10%. B4b owns the real rules and finalising.
 /** Returns a message instead of throwing, so the job card can show it and keep the form. */
 export async function addLine(invoiceId: string, formData: FormData): Promise<{ error?: string }> {
   if (!UUID.test(invoiceId)) throw new Error("Bad job");
@@ -84,14 +83,8 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
   const description = text(formData, "description") ?? product?.description ?? null;
   if (!description) return { error: "Enter a description, or pick a product." };
 
-  const unitCents = Math.round(unitPrice * 100);
-  const priceCents = Math.round(qty * unitCents); // qty x the price as entered
-  const gstFree = product?.gst_free ?? false;
-  // Stored line: amount the customer pays (inc GST), ex-GST subtotal and GST.
-  const [subtotalCents, gstCents] = invoice.price_includes_tax
-    ? [priceCents - (gstFree ? 0 : Math.round(priceCents / 11)), gstFree ? 0 : Math.round(priceCents / 11)]
-    : [priceCents, gstFree ? 0 : Math.round(priceCents / 10)];
-  const amountCents = subtotalCents + gstCents;
+  // Stored line: amount the customer pays, ex-GST subtotal and GST (lib/gst.ts).
+  const { subtotalCents, gstCents, amountCents } = lineMoney(qty, unitPrice, invoice.price_includes_tax, product?.gst_free ?? false);
 
   const { data: last } = await supabase
     .from("invoice_lines")
@@ -109,7 +102,7 @@ export async function addLine(invoiceId: string, formData: FormData): Promise<{ 
     item_code: product?.item_code ?? null,
     description,
     quantity: qty,
-    unit_price: unitCents / 100,
+    unit_price: Math.round(unitPrice * 100) / 100,
     unit_gst: null,
     line_subtotal: subtotalCents / 100,
     line_gst: gstCents / 100,
@@ -126,4 +119,75 @@ export async function deleteLine(invoiceId: string, lineId: string) {
   const { error } = await supabase.from("invoice_lines").delete().eq("id", lineId).eq("invoice_id", invoiceId);
   if (error) throw error;
   revalidatePath(`/jobs/${invoiceId}`);
+}
+
+// Messages raised by the database rules (migration …091804_invoicing) are written for staff.
+const dbMessage = (e: { code?: string; message: string }, fallback: string) =>
+  e.code === "P0001" || (e.code === "42501" && !/row-level security/.test(e.message)) ? e.message : fallback;
+
+/**
+ * Finalises a job card into an invoice. The database works out the totals, number and
+ * date; this only checks the lines are the ones the user was looking at.
+ */
+export async function finaliseJob(id: string, prev: FormState, formData: FormData): Promise<FormState> {
+  if (!UUID.test(id)) throw new Error("Bad job");
+  const supabase = await staffClient();
+  const { data: lines, error: linesError } = await supabase.from("invoice_lines").select("line_amount").eq("invoice_id", id);
+  if (linesError) return failed(prev, formData, "Couldn't finalise. Try again.");
+  const totalCents = lines.reduce((s, l) => s + Math.round(Number(l.line_amount) * 100), 0);
+  if (String(totalCents) !== formData.get("expected_total_cents")) {
+    return failed(prev, formData, "The lines changed since you opened this job card. Reload, check them, then finalise again.");
+  }
+  const { data, error } = await supabase
+    .from("invoices")
+    .update({ finalised_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("finalised_at", null)
+    .select("id");
+  if (error) return failed(prev, formData, dbMessage(error, "Couldn't finalise. Try again."));
+  if (data.length === 0) return failed(prev, formData, "This job card is already finalised. Reload to see the invoice.");
+  revalidatePath(`/jobs/${id}`);
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  redirect(`/jobs/${id}`);
+}
+
+/** Records a payment (or a refund, as a negative amount). The database adjusts the balance. */
+export async function recordPayment(invoiceId: string, prev: FormState, formData: FormData): Promise<FormState> {
+  if (!UUID.test(invoiceId)) throw new Error("Bad invoice");
+  const raw = String(formData.get("amount") ?? "").replace(/[$,\s]/g, "");
+  if (!/^-?\d+(\.\d{1,2})?$/.test(raw) || Number(raw) === 0) return failed(prev, formData, "Enter the amount, e.g. 120.50 (a refund is negative).");
+  const method = PAYMENT_METHODS.find(([m]) => m === formData.get("method"))?.[0];
+  if (!method) return failed(prev, formData, "Pick how they paid.");
+  const paidOn = String(formData.get("paid_on") ?? "");
+  if (!DATE.test(paidOn) || paidOn > todayISO()) return failed(prev, formData, "Check the date (it can't be in the future).");
+
+  const { supabase, staff } = await requireStaff();
+  if (!staff) throw new Error("Not staff");
+  const { error } = await supabase.from("payments").insert({
+    invoice_id: invoiceId,
+    amount: Number(raw),
+    method,
+    paid_on: paidOn,
+    reference: text(formData, "reference")?.slice(0, 80) ?? null,
+    created_by: staff.id,
+  });
+  if (error) {
+    const msg = /row-level security/.test(error.message) ? "Only advisors and admins can record payments." : dbMessage(error, "Couldn't record the payment. Try again.");
+    return failed(prev, formData, msg);
+  }
+  revalidatePath(`/jobs/${invoiceId}`);
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  return { n: prev.n + 1, ok: Number(raw) < 0 ? "Refund recorded." : "Payment recorded." };
+}
+
+/** Admins only (RLS). For a payment entered by mistake. */
+export async function deletePayment(invoiceId: string, paymentId: string) {
+  if (!UUID.test(invoiceId) || !UUID.test(paymentId)) throw new Error("Bad payment");
+  const supabase = await staffClient();
+  const { error } = await supabase.from("payments").delete().eq("id", paymentId).eq("invoice_id", invoiceId);
+  if (error) throw new Error(dbMessage(error, "Couldn't remove the payment."));
+  revalidatePath(`/jobs/${invoiceId}`);
+  revalidatePath("/jobs");
 }

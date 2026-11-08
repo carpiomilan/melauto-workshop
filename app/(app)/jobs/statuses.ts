@@ -30,3 +30,7 @@ export const STATUS_BADGE: Record<string, string> = {
   awaiting_finalise: "bg-indigo-100 text-indigo-800",
   finalised: "bg-ink text-white",
 };
+
+export const PAYMENT_METHODS = [
+  ["eftpos", "EFTPOS"], ["card", "Credit card"], ["cash", "Cash"], ["bank_transfer", "Bank transfer"], ["other", "Other"],
+] as const;

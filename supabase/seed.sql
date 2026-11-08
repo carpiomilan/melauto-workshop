@@ -43,14 +43,15 @@ values  -- retail prices include GST, like the shop's
   ('b0000000-0000-4000-8000-000000000008', 'SUBLET-AC', 'Air-con regas (sublet)', 'sublet', 198.00, 120.0000, null, false);
 
 -- Invoices: GST-inclusive prices (as the shop prices); each line stores its ex-GST
--- subtotal and GST; invoice totals are stored, never derived later.
+-- subtotal and GST; invoice totals are stored, never derived later. balance_due starts at
+-- the total; the payments below bring it down (payments trigger).
 -- Finalised ones: header first, then lines, then finalise (the guard requires that order).
 insert into public.invoices (id, doc_type, invoice_number, job_card_number, customer_id, vehicle_id, job_status,
                              post_date, odometer, description, price_includes_tax, subtotal, gst, total, balance_due)
 values
-  ('d0000000-0000-4000-8000-000000000001', 'invoice', 'TEST-1001', 'JC-1001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 170, 79800, 'Logbook service', true, 302.00, 30.20, 332.20, 0),
+  ('d0000000-0000-4000-8000-000000000001', 'invoice', 'TEST-1001', 'JC-1001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 170, 79800, 'Logbook service', true, 302.00, 30.20, 332.20, 332.20),
   ('d0000000-0000-4000-8000-000000000002', 'invoice', 'TEST-1002', 'JC-1002', 'c0000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000003', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 95, 158100, 'Service + front pads', true, 515.00, 51.50, 566.50, 566.50),
-  ('d0000000-0000-4000-8000-000000000003', 'invoice', 'TEST-1003', 'JC-1003', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 60, 48900, 'Air-con regas', true, 180.00, 18.00, 198.00, 0);
+  ('d0000000-0000-4000-8000-000000000003', 'invoice', 'TEST-1003', 'JC-1003', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'finalised', (now() at time zone 'Australia/Melbourne')::date - 60, 48900, 'Air-con regas', true, 180.00, 18.00, 198.00, 198.00);
 
 insert into public.invoice_lines (invoice_id, line_no, product_id, line_type, item_code, description, quantity, unit_price, line_subtotal, line_gst, line_amount)
 values
