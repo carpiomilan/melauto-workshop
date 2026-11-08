@@ -25,8 +25,20 @@ const DAY_END = 18 * 60; // 6:00pm
 const PX = 1.2; // pixels per minute (36px per half-hour row)
 const SNAP = 15; // minutes
 
-// ponytail: native HTML drag and drop, so dragging works with a mouse but not on
-// touch screens. Add pointer-event dragging if staff use the diary on tablets.
+type TouchDrag = {
+  pointerId: number;
+  id: string;
+  grabY: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
+  length: number;
+  staffId: string | null;
+  startMin: number;
+};
+
+// Mouse uses native HTML drag and drop; touch/pen uses Pointer Events so staff can drag
+// bookings on workshop tablets without pulling in a drag library.
 export function DiaryBoard({ date, columns, bookings }: { date: string; columns: Column[]; bookings: DiaryBooking[] }) {
   const router = useRouter();
   // Shows a drag straight away, then follows the server's data once the save finishes
@@ -34,7 +46,10 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
   const [items, setOptimistic] = useOptimistic(bookings);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const grab = useRef(0); // where on the block the drag started, in px
+  const [preview, setPreview] = useState<{ id: string; staffId: string | null; startMin: number; endMin: number } | null>(null);
+  const grab = useRef(0); // where on the block a mouse drag started, in px
+  const touchDrag = useRef<TouchDrag | null>(null);
+  const justDragged = useRef(false);
 
   const rows = [];
   for (let m = DAY_START; m < DAY_END; m += 30) rows.push(m);
@@ -44,13 +59,11 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
     return DAY_START + Math.round(y / PX / step) * step;
   }
 
-  function drop(e: React.DragEvent<HTMLDivElement>, staffId: string | null) {
-    e.preventDefault();
-    const id = e.dataTransfer.getData("text/plain");
+  function commitMove(id: string, staffId: string | null, rawStart: number) {
     const b = items.find((x) => x.id === id);
     if (!b) return;
     const length = b.endMin - b.startMin;
-    const start = Math.min(Math.max(minutesAt(e.currentTarget, e.clientY - grab.current, SNAP), DAY_START), DAY_END - length);
+    const start = Math.min(Math.max(rawStart, DAY_START), DAY_END - length);
     if (start === b.startMin && staffId === b.staffId) return;
     setError("");
     startTransition(async () => {
@@ -63,11 +76,79 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
     });
   }
 
+  function drop(e: React.DragEvent<HTMLDivElement>, staffId: string | null) {
+    e.preventDefault();
+    const id = e.dataTransfer.getData("text/plain");
+    if (!id) return;
+    commitMove(id, staffId, minutesAt(e.currentTarget, e.clientY - grab.current, SNAP));
+  }
+
+  function pointerDown(e: React.PointerEvent<HTMLAnchorElement>, b: DiaryBooking) {
+    if (e.pointerType === "mouse") return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    touchDrag.current = {
+      pointerId: e.pointerId,
+      id: b.id,
+      grabY: e.clientY - e.currentTarget.getBoundingClientRect().top,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      length: b.endMin - b.startMin,
+      staffId: b.staffId,
+      startMin: b.startMin,
+    };
+  }
+
+  function pointerMove(e: React.PointerEvent<HTMLAnchorElement>) {
+    const d = touchDrag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    if (!d.moved) {
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6) return;
+      d.moved = true;
+    }
+    const colEl = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.diaryCol !== undefined);
+    if (!colEl) return;
+    const staffId = colEl.dataset.diaryCol || null;
+    const startMin = Math.min(Math.max(minutesAt(colEl, e.clientY - d.grabY, SNAP), DAY_START), DAY_END - d.length);
+    d.staffId = staffId;
+    d.startMin = startMin;
+    setPreview((prev) =>
+      prev && prev.id === d.id && prev.staffId === staffId && prev.startMin === startMin
+        ? prev
+        : { id: d.id, staffId, startMin, endMin: startMin + d.length },
+    );
+  }
+
+  function pointerUp(e: React.PointerEvent<HTMLAnchorElement>) {
+    const d = touchDrag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    touchDrag.current = null;
+    setPreview(null);
+    if (!d.moved) return;
+    justDragged.current = true;
+    setTimeout(() => {
+      justDragged.current = false;
+    }, 350);
+    commitMove(d.id, d.staffId, d.startMin);
+  }
+
+  function pointerCancel(e: React.PointerEvent<HTMLAnchorElement>) {
+    if (touchDrag.current?.pointerId === e.pointerId) {
+      touchDrag.current = null;
+      setPreview(null);
+    }
+  }
+
   function newBookingAt(e: React.MouseEvent<HTMLDivElement>, staffId: string | null) {
+    if (justDragged.current) return;
     if (e.target !== e.currentTarget) return; // clicked a booking, not the empty slot
     const start = Math.min(minutesAt(e.currentTarget, e.clientY - 18, 30), DAY_END - 30);
     router.push(`/bookings/new?date=${date}&time=${start}${staffId ? `&staff=${staffId}` : ""}`);
   }
+
+  const previewBooking = preview ? items.find((x) => x.id === preview.id) : null;
 
   return (
     <div className={`border-t border-line ${pending ? "opacity-80" : ""}`}>
@@ -88,6 +169,7 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
               {col.name}
             </div>
             <div
+              data-diary-col={col.id ?? ""}
               className="relative cursor-copy"
               style={{
                 height: (DAY_END - DAY_START) * PX,
@@ -109,7 +191,15 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
                       e.dataTransfer.setData("text/plain", b.id);
                       grab.current = e.clientY - e.currentTarget.getBoundingClientRect().top;
                     }}
-                    className="absolute inset-x-1 cursor-grab overflow-hidden rounded border-l-4 border-accent bg-teal-50 px-2 py-1 text-xs shadow-sm hover:bg-teal-100"
+                    onPointerDown={(e) => pointerDown(e, b)}
+                    onPointerMove={pointerMove}
+                    onPointerUp={pointerUp}
+                    onPointerCancel={pointerCancel}
+                    onLostPointerCapture={pointerCancel}
+                    onClick={(e) => {
+                      if (justDragged.current) e.preventDefault();
+                    }}
+                    className={`absolute inset-x-1 cursor-grab touch-none select-none overflow-hidden rounded border-l-4 border-accent bg-teal-50 px-2 py-1 text-xs shadow-sm hover:bg-teal-100 ${preview?.id === b.id ? "opacity-40" : ""}`}
                     style={{ top: (b.startMin - DAY_START) * PX, height: Math.max((b.endMin - b.startMin) * PX - 2, 20) }}
                   >
                     <span className="font-bold">{slotLabel(b.startMin)}–{slotLabel(b.endMin)}</span>{" "}
@@ -119,6 +209,19 @@ export function DiaryBoard({ date, columns, bookings }: { date: string; columns:
                     <div className="truncate text-muted">{b.customer}</div>
                   </Link>
                 ))}
+              {preview && previewBooking && preview.staffId === col.id && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-1 z-10 overflow-hidden rounded border-l-4 border-accent bg-teal-100/90 px-2 py-1 text-xs shadow-md ring-1 ring-accent"
+                  style={{ top: (preview.startMin - DAY_START) * PX, height: Math.max((preview.endMin - preview.startMin) * PX - 2, 20) }}
+                >
+                  <span className="font-bold">{slotLabel(preview.startMin)}–{slotLabel(preview.endMin)}</span>{" "}
+                  {previewBooking.rego && <span className="font-bold">{previewBooking.rego}</span>}
+                  {previewBooking.hasJobCard && <span className="ml-1 rounded bg-accent px-1 text-white">JC</span>}
+                  <div className="truncate">{previewBooking.title}</div>
+                  <div className="truncate text-muted">{previewBooking.customer}</div>
+                </div>
+              )}
             </div>
           </div>
         ))}

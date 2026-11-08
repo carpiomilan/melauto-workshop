@@ -212,6 +212,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-08 | Change owner moves the vehicle only; past invoices keep the customer they were billed to | Ownership history stays truthful (same rule as the import) |
 | 2026-11-08 | Customer search uses a generated `customers.search_name` column (migration `…020738`) | One ilike covers "first last", "last" and company names |
 | 2026-11-08 | Diary week view is a 7-column Mon–Sun stacked-card board (`?view=week`), server-rendered | Multiple 8am drop-offs on the same day never overlap; day headers drill into the day view |
+| 2026-11-08 | Tablet diary drag uses Pointer Events (`touch`/`pen`) with `touch-none` on cards and a live ghost preview; mouse keeps native HTML drag | Touch screens don't fire HTML drag events; keeps mouse drag unchanged and avoids drag dependencies |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -228,7 +229,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Fallback UI item 1 (diary week view) done locally (2026-11-08).** Day/Week toggle at `/diary?view=week`, Mon–Sun columns with day drill-down, `+` quick-book links, and week prev/today/next navigation. Next in fallback queue: item 2 (tablet drag in the diary).
+- **Fallback UI item 2 (tablet drag in the diary) done locally (2026-11-08).** Pointer Events alongside native HTML drag in `app/(app)/diary/diary-board.tsx` with ghost preview, 15-min snap, `useOptimistic`, and touch tap opening the booking; verified via Playwright CDP touch emulation. Next in fallback queue: item 3 ("Saved." confirmation on edit forms).
 - **B4a done (2026-11-08). Migration `20261108020738_customer_search_name` pushed live and verified (2,438/2,438 rows). Deployed to production 2026-11-08** (`dpl_CLwQk1hFuN3BDvu1VvLpQA3ka6jM`, Ready; upload checked: no `exports/`, `.env*` or `.claude`). Header search (rego, old rego, VIN, name, phone, email, invoice/job number) → `/search`; customer and vehicle pages (edit, conflict-safe; invoices; service history across owners; previous regos); add customer/vehicle with duplicate checks; change owner; walk-in flow from the booking picker (new customer → new vehicle → back to the booking with it chosen); job card links to both. Next: **B4b invoicing** `[Opus / high]`.
 - **B1b done and live.** Migration `20261107114139_staff_and_roles` pushed to the remote
   project, public sign-ups off (verified: signup returns `signup_disabled`), first admin
@@ -329,8 +330,7 @@ B1 (a, b, c), B2, B3 and B4a are done and live. What's left:
 **Fallback queue for non-Claude agents** (UI only, `[Sonnet / medium]`, in order). Pick
 from here when Claude is out of usage:
 1. ~~**Diary week view**~~: done locally (2026-11-08).
-2. **Tablet drag in the diary**: pointer events alongside the existing native HTML drag
-   (`useOptimistic` stays). Test with touch emulation.
+2. ~~**Tablet drag in the diary**~~: done locally (2026-11-08).
 3. **"Saved." confirmation on edit forms**: customer, vehicle, booking and job details
    forms are keyed on `updated_at`, so the success note vanishes on remount. Show a short
    note that survives it (e.g. `?saved=1` on the redirect or state lifted above the key).
@@ -378,6 +378,7 @@ SQL under "Adding staff" above (role `admin`). Checks before committing: `npx ts
 6. Answer the open questions in `PLAN.md` §6.
 
 ### Done (recent, keep about 10, older lives in git)
+- 2026-11-08 — Tablet drag in the diary (local): Pointer Events drag + ghost preview + `useOptimistic` alongside native HTML drag, verified with Playwright touch emulation.
 - 2026-11-08 — Diary week view (local): Day/Week toggle, Mon–Sun board, week navigation and quick-book links.
 - 2026-11-08 — B4a: search, customer and vehicle pages, duplicate checks, change owner, walk-in booking flow (verified in the browser on fake data; 48 pgTAP, build clean).
 - 2026-11-07 — Wrote `PLAN.md` (extraction strategy, MVP scope, traps, stack, Xero).
@@ -561,3 +562,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-08 · Claude Code / Opus 5.5 · B4a deployed. · The auto-mode classifier blocks `vercel deploy --prod` unless the user has asked for that deploy in chat. To check an upload: `vercel inspect <url>` for the `dpl_` id, then `vercel api /v6/deployments/<id>/files` (look under `src`).
 - 2026-11-08 · Claude Code / Opus 5.5 · Handover to Antigravity (Claude usage ran out). Rewrote §5 build track: done items removed, Claude-only items marked, a UI-only fallback queue with rules and local setup added. · Antigravity: start at fallback item 1. B4b is Claude's.
 - 2026-11-08 · Antigravity / Gemini (High) · Fallback item 1: built diary week view (`?view=week`, Mon–Sun columns, week prev/today/next, day drill-down and `+` quick-book links). · Files changed for Claude review: `lib/time.ts`, `app/(app)/diary/page.tsx`, `app/(app)/diary/diary-board.tsx`, `app/(app)/diary/diary-week.tsx`.
+- 2026-11-08 · Antigravity / Gemini (High) · Fallback item 2: added Pointer Events touch/pen drag alongside HTML drag in `diary-board.tsx`; verified week view, live preview, cross-column touch drag, DB persistence and touch tap via Playwright CDP touch emulation. · Files changed for Claude review: `app/(app)/diary/diary-board.tsx`.
