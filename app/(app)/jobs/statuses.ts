@@ -34,3 +34,17 @@ export const STATUS_BADGE: Record<string, string> = {
 export const PAYMENT_METHODS = [
   ["eftpos", "EFTPOS"], ["card", "Credit card"], ["cash", "Cash"], ["bank_transfer", "Bank transfer"], ["other", "Other"],
 ] as const;
+
+const LINE_GROUPS = [
+  ["labour", "Labour"], ["part", "Parts"], ["consumable", "Consumables"], ["accessory", "Accessories"],
+  ["tyre", "Tyres"], ["sublet", "Sublet"], ["freight", "Freight"],
+] as const;
+
+/** Lines grouped by type in WS's printout order (Labour, Parts, Consumables, …); untyped lines last as "Other". */
+export function groupLines<T extends { line_type: string | null }>(lines: T[]) {
+  const known = new Set<string>(LINE_GROUPS.map(([t]) => t));
+  return [
+    ...LINE_GROUPS.map(([type, label]) => ({ type: type as string, label: label as string, lines: lines.filter((l) => l.line_type === type) })),
+    { type: "other", label: "Other", lines: lines.filter((l) => !l.line_type || !known.has(l.line_type)) },
+  ].filter((g) => g.lines.length > 0);
+}

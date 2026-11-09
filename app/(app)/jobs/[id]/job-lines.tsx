@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 import { money } from "@/lib/format";
 import { SearchPicker } from "../../search/search-picker";
 import { searchProducts, type Option } from "../../search/actions";
-import { LINE_TYPES } from "../statuses";
+import { groupLines, LINE_TYPES } from "../statuses";
 
 export type Line = {
   id: string;
@@ -94,7 +94,9 @@ export function JobLines({
             {shown.length === 0 && (
               <tr><td colSpan={6} className="px-3 py-3 text-muted">No lines yet.</td></tr>
             )}
-            {shown.map((l) => editing === l.id ? (
+            {groupLines(shown).map((g) => [
+              <tr key={`${g.type}-h`} className="bg-canvas"><td colSpan={6} className="px-3 py-1 text-xs font-bold uppercase text-muted">{g.label}</td></tr>,
+              ...g.lines.map((l) => editing === l.id ? (
               <EditRow key={l.id} line={l} action={updateAction.bind(null, l.id)} done={() => setEditing(null)} />
             ) : (
               <tr key={l.id} className={`border-b border-line ${l.pending ? "text-muted" : ""}`}>
@@ -129,7 +131,9 @@ export function JobLines({
                   </td>
                 )}
               </tr>
-            ))}
+            )),
+              <tr key={`${g.type}-t`} className="border-b border-line text-right"><td colSpan={4} className="px-3 py-1 text-xs text-muted">{g.label} total</td><td className="whitespace-nowrap px-3 py-1 text-xs font-bold">{money(g.lines.filter((l) => !l.pending).reduce((t, l) => t + cents(l.line_amount), 0) / 100)}</td>{!locked && <td />}</tr>,
+            ])}
           </tbody>
           <tfoot className="text-right">
             <tr><td colSpan={4} className="px-3 pt-2 text-muted">Subtotal</td><td className="px-3 pt-2">{money(totals.subtotal)}</td></tr>

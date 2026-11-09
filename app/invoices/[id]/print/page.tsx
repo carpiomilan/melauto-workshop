@@ -5,6 +5,7 @@ import { customerName, money, UUID } from "@/lib/format";
 import { requireStaff } from "@/lib/staff";
 import { todayISO } from "@/lib/time";
 import { PrintButton } from "./print-button";
+import { groupLines } from "../../../(app)/jobs/statuses";
 
 // A printable tax invoice, outside the app shell so it prints clean. Prints stored values
 // only (never recalculated), including imported WS invoices. An open job card prints as an
@@ -127,25 +128,36 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
       <table className="mt-4 w-full border-collapse">
         <thead>
           <tr className="border-b border-black text-left">
+            <th className="py-1 pr-2">Item</th>
             <th className="py-1 pr-2">Description</th>
             <th className="py-1 pr-2 text-right">Qty</th>
             <th className="py-1 pr-2 text-right">Unit price{inv.price_includes_tax ? " (inc GST)" : " (ex GST)"}</th>
-            <th className="py-1 text-right">Amount</th>
+            <th className="py-1 pr-2 text-right">GST</th>
+            <th className="py-1 text-right">Total</th>
           </tr>
         </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.id} className="border-b border-gray-300 align-top">
-              <td className="py-1 pr-2">
-                {l.item_code && <span className="text-muted">{l.item_code} </span>}{l.description}{isGstFree(l) && " *"}
-                {l.comment && <div className="mt-0.5 whitespace-pre-wrap text-xs italic">{l.comment}</div>}
-              </td>
-              <td className="whitespace-nowrap py-1 pr-2 text-right">{Number(l.quantity)}</td>
-              <td className="whitespace-nowrap py-1 pr-2 text-right">{money(l.unit_price)}</td>
-              <td className="whitespace-nowrap py-1 text-right">{money(l.line_amount)}</td>
+        {groupLines(lines).map((g) => (
+          <tbody key={g.type} className="break-inside-avoid-page">
+            <tr className="bg-gray-200 print:bg-gray-200"><td colSpan={6} className="px-1 py-0.5 text-xs font-bold uppercase">{g.label}</td></tr>
+            {g.lines.map((l) => (
+              <tr key={l.id} className="border-b border-gray-300 align-top">
+                <td className="py-1 pr-2 text-muted">{l.item_code}</td>
+                <td className="py-1 pr-2">
+                  {l.description}{isGstFree(l) && " *"}
+                  {l.comment && <div className="mt-0.5 whitespace-pre-wrap text-xs italic">{l.comment}</div>}
+                </td>
+                <td className="whitespace-nowrap py-1 pr-2 text-right">{Number(l.quantity)}</td>
+                <td className="whitespace-nowrap py-1 pr-2 text-right">{money(l.unit_price)}</td>
+                <td className="whitespace-nowrap py-1 pr-2 text-right">{l.line_gst === null ? "" : money(l.line_gst)}</td>
+                <td className="whitespace-nowrap py-1 text-right">{money(l.line_amount)}</td>
+              </tr>
+            ))}
+            <tr>
+              <td colSpan={5} className="py-1 pr-2 text-right font-bold">{g.label} total</td>
+              <td className="whitespace-nowrap py-1 text-right font-bold">{money(g.lines.reduce((t, l) => t + Math.round(Number(l.line_amount) * 100), 0) / 100)}</td>
             </tr>
-          ))}
-        </tbody>
+          </tbody>
+        ))}
       </table>
 
       <div className="mt-4 ml-auto grid w-72 grid-cols-2 gap-1">
