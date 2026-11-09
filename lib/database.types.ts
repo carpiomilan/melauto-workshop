@@ -851,7 +851,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_test_document: { Args: { doc: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

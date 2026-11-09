@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, convertQuote, convertToQuote, copyToNewJob, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, convertToQuote, copyToNewJob, deleteTestDocument, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
-import { FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
+import { DeleteTestForm, FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
 import { JobDetailsForm } from "./job-details-form";
 
@@ -45,7 +45,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
   const locked = job.finalised_at !== null;
   const isInvoice = job.doc_type === "invoice";
   const isCredit = job.doc_type === "credit_note";
-  const [payments, credits, parent] = await Promise.all([
+  const [payments, credits, parent, cutover] = await Promise.all([
     isInvoice || (isCredit && locked)
       ? supabase.from("payments").select("id, paid_on, amount, method, reference").eq("invoice_id", id).order("paid_on").order("created_at")
       : { data: [], error: null },
@@ -55,8 +55,14 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
     isCredit && job.credit_note_for_id
       ? supabase.from("invoices").select("id, invoice_number").eq("id", job.credit_note_for_id).maybeSingle()
       : { data: null, error: null },
+    staff?.role === "admin"
+      ? supabase.from("xero_settings").select("value").eq("key", "cutover_date").maybeSingle()
+      : { data: { value: "n/a" }, error: null },
   ]);
-  for (const r of [payments, credits, parent]) if (r.error) throw r.error;
+  for (const r of [payments, credits, parent, cutover]) if (r.error) throw r.error;
+  // Admins, before go-live, on documents made in this app and not in Xero (the DB re-checks all of it).
+  const canDeleteTest = staff?.role === "admin" && !cutover.data && !job.imported_id && !job.xero_invoice_id;
+  const docName = job.doc_type === "quote" ? "quote" : isCredit ? "credit note" : locked ? "invoice" : "job card";
   // Money: an invoice's paid part excludes what credit notes took off it; a credit note's
   // refunded part excludes what it took off its invoice.
   const credited = credits.data!.filter((cn) => cn.finalised_at).reduce((s, cn) => s + Number(cn.credit_applied), 0);
@@ -348,6 +354,16 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               </ul>
             )}
           </section>
+          {canDeleteTest && (
+            <section className={panel}>
+              <h2 className={`${head} border-t-red-700`}>Delete (test data)</h2>
+              <p className="px-4 pt-3 text-xs text-muted">
+                Only before go-live, for documents made while testing. It goes for good, with its lines and payments, and
+                its number is freed. Switches off once the cutover date is set.
+              </p>
+              <DeleteTestForm action={deleteTestDocument.bind(null, id)} what={docName} />
+            </section>
+          )}
         </aside>
       </div>
     </div>

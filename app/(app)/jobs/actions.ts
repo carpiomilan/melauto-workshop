@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { DATE, UUID } from "@/lib/format";
@@ -436,4 +437,32 @@ export async function convertToQuote(id: string) {
   revalidatePath("/jobs");
   revalidatePath("/dashboard");
   redirect(`/jobs/${id}`);
+}
+
+/**
+ * Before go-live only: permanently deletes a test document made in this app (admins, after
+ * typing their own password again). The database function decides if it's allowed and
+ * switches itself off once the cutover date is set.
+ */
+export async function deleteTestDocument(id: string, prev: FormState, formData: FormData): Promise<FormState> {
+  if (!UUID.test(id)) throw new Error("Bad document");
+  const { supabase, staff } = await requireStaff();
+  if (staff?.role !== "admin") return failed(prev, formData, "Only admins can delete test documents.");
+  const password = String(formData.get("password") ?? "");
+  const { data: me } = await supabase.auth.getUser();
+  if (!password || !me.user?.email) return failed(prev, formData, "Type your password.");
+
+  // Check the password with a throwaway session, then end just that session.
+  const check = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: authError } = await check.auth.signInWithPassword({ email: me.user.email, password });
+  if (authError) return failed(prev, formData, "That password isn't right.");
+  await check.auth.signOut({ scope: "local" });
+
+  const { error } = await supabase.rpc("delete_test_document", { doc: id });
+  if (error) return failed(prev, formData, dbMessage(error, "Couldn't delete it. Try again."));
+  revalidatePath("/jobs");
+  revalidatePath("/dashboard");
+  redirect("/jobs");
 }
