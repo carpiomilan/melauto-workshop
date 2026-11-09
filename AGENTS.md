@@ -137,6 +137,7 @@ Link to them.
   by disabling RLS. Start each table's grants with `revoke all ... from anon,
   authenticated` (local stacks auto-grant ALL incl. TRUNCATE, which bypasses RLS), and
   gate policies on `(select private.staff_role())`.
+- **Shared Resend account: never break the booking emails.** The business's Resend account (owner milan@melautocare.com.au, added via the Vercel Marketplace on team milan-3859) also powers the live booking page (`truganina-booking`, https://book.melautocare.com.au), which sends every booking request to milan@. Never revoke/rotate/delete its API key, never change or remove the Resend integration or `truganina-booking`'s env vars, never touch the `bookings.melautocare.com.au` domain or its DNS, never edit existing GoDaddy DNS records for melautocare.com.au (MX, SPF, Microsoft/autodiscover, `CNAME book`, google-site-verification): add new records under our own sub-address only. Never send as `bookings@…` or "Mel Auto Care Bookings". **Never send test emails to milan@** (live bookings inbox). This app uses its OWN Resend API key (sending only, limited to its own domain) in its own env var, and its OWN sending sub-address. Mind the shared quota (free plan about 100/day, 3,000/month; check the dashboard): bulk sending needs a paid plan first. Ask before changing anything account-wide in Resend.
 
 ### Who owns what across agents
 
@@ -252,6 +253,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-10 | New staff added by an admin get the admin's current branch (`public.grant_current_branch`, only for logins with no branch yet); every other branch-access change is done by the developers in SQL | User's rule: developers decide which logins see which branch |
 | 2026-11-10 | Xero sync stays single-branch (Truganina) until per-branch credentials exist | Each branch has its own Xero org |
 | 2026-11-10 | Reports: `/reports` index (sidebar, advisors/admins) → Sales, Payment reconciliation (`/reports/payments`: per day × method + detail; refunds negative, deposits on the day taken), Outstanding customer balances (`/reports/debtors`: finalised invoices with a balance, less refunds owed on credit notes, aged by invoice date as at a date), Service due. All branch-scoped by RLS, stored values only, printable | Matches WS's Payment Reconciliation / Outstanding Customer Balances (user's pick from `docs/ws-reports.md`) |
+| 2026-11-10 | Invoice email: send from our own sub-address `mail.melautocare.com.au` (e.g. `Mel Auto Care <invoices@mail.melautocare.com.au>`), Reply-To the business inbox, with this app's own Resend key in `RESEND_WORKSHOP_API_KEY` (Production + Preview, Sensitive, set by the user). The integration's `RESEND_API_KEY` / `RESEND_EMAIL_DOMAIN` on the workshop project are left alone and unused. Supersedes the earlier "change the root SPF" suggestion: existing DNS records are not ours to edit | The Resend account is shared with the live booking page (see the invariant) |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -268,6 +270,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Email (2026-11-10): waiting on the user.** Resend account is shared with the booking page (see the invariant). User steps: verify `mail.melautocare.com.au` in Resend (new DNS records under that sub-address only), create a sending-only key limited to it, put it in Vercel as `RESEND_WORKSHOP_API_KEY`, optionally add `invoices@melautocare.com.au` as an alias on milan@ for Reply-To, and give a test address that is NOT milan@. Then build the Email button (PDF attached recommended).
 - **Item code column fix LIVE (2026-11-10, `workshop-hah7j59z9`, upload checked clean):** `td.code > .code-wrap` (globals.css): codes keep whole words and wrap at spaces, 5.5–10rem wide; only a single word wider than that breaks. Used on the printout and job card lines.
 - **Search drop-down fix LIVE (2026-11-10, `workshop-1ojasdzvd`, upload checked clean):** the picker list is `position: fixed` (placed from the input, opens upward when there's more room above, max 288 px within the screen), so panels with `overflow-hidden` no longer cut it off.
 - **Customer + New menu simplified LIVE (2026-11-10, `workshop-cxi0sxk8j`, upload checked clean):** plain Booking / Job card / Quote. `/bookings/new?customer=` carries the customer (hidden `customer_id`), preselects their car if they have exactly one, and a booking with no car keeps the customer (also on edit).
@@ -692,3 +695,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed the search drop-down fix (`workshop-1ojasdzvd`, upload checked clean).
 - 2026-11-10 · Claude Code / Opus 5.5 · "SERVIC/E" split on the printout: the global `td { overflow-wrap: anywhere }` let the table shrink the Item column to almost nothing. Live codes: max 40 chars, longest word 17. Checked with SERVICE / a 4-word code / a 17-char word / a 40-char unbroken code: 1 / 2 / 1 / 3 lines, no sideways scroll at 375 px.
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed the item code column fix (`workshop-hah7j59z9`, upload checked clean).
+- 2026-11-10 · Claude Code / Opus 5.5 · Learned the Resend account is shared with the live booking page (another project). Recorded its rules as an invariant and revised the email plan: own sub-address and own key; the earlier advice to edit the root SPF record is withdrawn.
