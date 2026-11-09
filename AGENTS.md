@@ -268,7 +268,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Item code column fix (2026-11-10, local, not deployed):** `td.code > .code-wrap` (globals.css): codes keep whole words and wrap at spaces, 5.5–10rem wide; only a single word wider than that breaks. Used on the printout and job card lines.
+- **Item code column fix LIVE (2026-11-10, `workshop-hah7j59z9`, upload checked clean):** `td.code > .code-wrap` (globals.css): codes keep whole words and wrap at spaces, 5.5–10rem wide; only a single word wider than that breaks. Used on the printout and job card lines.
 - **Search drop-down fix LIVE (2026-11-10, `workshop-1ojasdzvd`, upload checked clean):** the picker list is `position: fixed` (placed from the input, opens upward when there's more room above, max 288 px within the screen), so panels with `overflow-hidden` no longer cut it off.
 - **Customer + New menu simplified LIVE (2026-11-10, `workshop-cxi0sxk8j`, upload checked clean):** plain Booking / Job card / Quote. `/bookings/new?customer=` carries the customer (hidden `customer_id`), preselects their car if they have exactly one, and a booking with no car keeps the customer (also on edit).
 - **+ New menu fixes LIVE (2026-11-10, `workshop-7ayd374ll`, upload checked clean):** closes on outside click / Escape; customer menu offers Booking per vehicle (or "add vehicle first" → vehicle form → back to a new booking).
@@ -691,3 +691,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-10 · Claude Code / Opus 5.5 · Product list cut off at the panel edge (user screenshot): SearchPicker list now fixed-positioned and sized to the viewport. Checked at 1280x800: list bottom 787/800, last item reachable.
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed the search drop-down fix (`workshop-1ojasdzvd`, upload checked clean).
 - 2026-11-10 · Claude Code / Opus 5.5 · "SERVIC/E" split on the printout: the global `td { overflow-wrap: anywhere }` let the table shrink the Item column to almost nothing. Live codes: max 40 chars, longest word 17. Checked with SERVICE / a 4-word code / a 17-char word / a 40-char unbroken code: 1 / 2 / 1 / 3 lines, no sideways scroll at 375 px.
+- 2026-11-10 · Claude Code / Opus 5.5 · Deployed the item code column fix (`workshop-hah7j59z9`, upload checked clean).
