@@ -247,6 +247,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-09 | Line comments: `invoice_lines.comment` (prints under the line, italic) and `job_card_comment` ("Mechanic:", job card only) shown and editable on job cards; products get default `comment` / `job_card_comment` (migration `…090917`), copied onto the line when picked and editable per job; copied by credit notes and void-and-copy. Printed Bill to adds the customer's phone(s) and email (user's dad) | WS prints the SERVICE checklist under the line (user's sample invoice). 2,349 imported lines already had comments but nothing showed them; the importer had skipped the product-level defaults (2 products in WS: SERVICE and one fitment) |
 | 2026-11-09 | Lines are grouped by type (Labour, Parts, Consumables, Accessories, Tyres, Sublet, Freight, then Other) with a total per section, on the job card and the printed invoice/quote/estimate; the printout also gets Item and GST columns (`groupLines()` in `jobs/statuses.ts`). Display only: stored lines and totals unchanged | Matches WS's printout (user's sample) |
 | 2026-11-09 | Next service (date and/or km) is set from the job card's Vehicle panel, on open job cards and finalised invoices (not voided), with a "+6 months / +10,000 km" quick fill from today and the job's odometer. It stays on the vehicle (as before), so the printout shows the vehicle's current next service | WS sets it on the job card (user report); it was only editable on the vehicle page |
+| 2026-11-09 | Service-due "Remind by SMS" = an `sms:` link (`sms:<mobile>?&body=…`) that opens the phone's Messages app with the user's template filled in (first name title-cased, rego, due date); nothing is sent by the app and no SMS provider is involved. Mobiles only, never for opted-out customers. On phones the due list is a card list with SMS / Call / Book | User's dad sends reminders from his iPhone; zero cost and no provider needed |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -263,6 +264,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Remind by SMS on service-due (2026-11-09, local, not deployed).** Not tested on a real iPhone by the agent.
 - **Next service on the job card LIVE (2026-11-09, `workshop-beg4xgtew`, upload checked clean).**
 - **Lines grouped by type LIVE (2026-11-09, `workshop-f2r1tuneb`, upload checked clean).**
 - **Line comments + Bill-to phone/email LIVE (2026-11-09).** Migration `20261109090917_product_comments` pushed and the 2 product defaults loaded by the user (one terminal run); verified (SERVICE has its checklist, imported total unchanged). Deployed `workshop-nll26ubgf` (upload checked clean). Fresh imports get product comments from `import-ws.py`. Open for UAT: bank details and phone numbers on the user's WS sample invoice differ from `lib/business.ts` (landline + mobile 0430 851 238 vs 0403 590 048).
@@ -662,3 +664,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed grouped lines (`workshop-f2r1tuneb`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Next service form on the job card. Checked on fake data: quick fill gave 9/5/2027 and 210,400 + 10,000 km, saved to the vehicle, "Next service saved." shown.
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed next service on the job card (`workshop-beg4xgtew`, upload checked clean).
+- 2026-11-09 · Claude Code / Opus 5.5 · Remind by SMS links + phone card list on /vehicles?due=1. Checked at 375 px on fake data (template filled, no-mobile and opted-out handled).

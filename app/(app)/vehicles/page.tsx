@@ -7,6 +7,25 @@ const panel = "overflow-hidden rounded border border-line bg-panel";
 const head = "border-t-2 border-t-accent bg-panel-head px-4 py-2 font-bold";
 const ddmmyyyy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "");
 
+type Owner = { first_name: string | null; company_name: string | null; mobile: string | null; preferred_contact: string } | null;
+
+/** "GWEN" or "gwen" → "Gwen" (WS stored many names in capitals). */
+const niceName = (n: string) => (n === n.toUpperCase() || n === n.toLowerCase() ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n);
+
+/**
+ * Opens the phone's Messages app with the reminder filled in (sms: link; nothing is sent by
+ * the app, and no SMS service is involved). Mobiles only, and never for opted-out customers.
+ */
+function smsHref(owner: Owner, rego: string | null, due: string | null): string | null {
+  if (!owner?.mobile || owner.preferred_contact === "none") return null;
+  const number = owner.mobile.replace(/[^\d+]/g, "");
+  if (number.length < 8) return null;
+  const first = owner.first_name?.trim().split(/\s+/)[0];
+  const name = first ? niceName(first) : owner.company_name?.trim() || "";
+  const body = `Hi ${name}\nThis is Mel. I just want to remind you that you are due for a service for the car rego ${rego ?? ""}${due ? ` (due ${ddmmyyyy(due)})` : ""}. Hope to hear from you soon. Thanks`;
+  return `sms:${number}?&body=${encodeURIComponent(body)}`; // "?&body=" works on iPhone and Android
+}
+
 export default async function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
   const { supabase } = await requireStaff();
   const { due: rawDue, q: rawQ } = await searchParams;
@@ -81,7 +100,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
       </div>
       {dueOnly && (
         <p className="border-b border-line bg-canvas px-4 py-2 text-sm text-muted">
-          Next service date between {ddmmyyyy(since)} (up to 6 months overdue) and {ddmmyyyy(in30Days)}. Older dates are not shown. Read-only list — no reminders are sent.
+          Next service date between {ddmmyyyy(since)} (up to 6 months overdue) and {ddmmyyyy(in30Days)}. Older dates are not shown. &ldquo;Remind by SMS&rdquo; opens your phone&apos;s Messages app with the reminder filled in; nothing is sent until you press send.
         </p>
       )}
       {vehicles.length === 0 ? (
@@ -89,7 +108,36 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
           {q ? "No matching vehicles." : dueOnly ? "No vehicles due for a service in the next 30 days." : "No vehicles yet."}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {dueOnly && (
+          <ul className="divide-y divide-line text-sm md:hidden">
+            {vehicles.map((v) => {
+              const owner = v.customers;
+              const overdue = v.next_service !== null && v.next_service < today;
+              const sms = smsHref(owner, v.rego, v.next_service);
+              const phone = owner?.mobile || owner?.phone;
+              return (
+                <li key={v.id} className="grid gap-2 px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <Link href={`/vehicles/${v.id}`} className="font-bold text-accent">{v.rego ?? "No rego"}</Link>
+                    <span className={overdue ? "font-bold text-red-700" : ""}>{v.next_service ? ddmmyyyy(v.next_service) : "—"}{overdue && " overdue"}</span>
+                  </div>
+                  <div className="text-muted">{[customerName(owner), [v.year, v.make, v.model].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {sms ? (
+                      <a href={sms} className="rounded bg-accent px-3 py-2 font-bold text-white">Remind by SMS</a>
+                    ) : (
+                      <span className="rounded bg-canvas px-3 py-2 text-muted">{owner?.preferred_contact === "none" ? "Opted out" : "No mobile"}</span>
+                    )}
+                    {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="rounded border border-line px-3 py-2">Call</a>}
+                    <Link href={`/bookings/new?vehicle=${v.id}`} className="rounded border border-accent px-3 py-2 text-accent">Book</Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className={`overflow-x-auto ${dueOnly ? "hidden md:block" : ""}`}>
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
@@ -134,6 +182,11 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
                     </td>
                     <td className="whitespace-nowrap px-4 py-2 text-muted">{ddmmyyyy(v.last_service) || "—"}</td>
                     <td className="whitespace-nowrap px-4 py-2 text-right">
+                      {dueOnly && smsHref(owner, v.rego, v.next_service) && (
+                        <a href={smsHref(owner, v.rego, v.next_service)!} className="mr-2 rounded bg-accent px-2.5 py-0.5 text-white hover:bg-accent-dark">
+                          Remind by SMS
+                        </a>
+                      )}
                       <Link href={`/bookings/new?vehicle=${v.id}`} className="rounded border border-accent px-2.5 py-0.5 text-accent hover:bg-teal-50">
                         Book
                       </Link>
@@ -144,6 +197,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );
