@@ -246,6 +246,7 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-09 | Test-delete sits behind Developer mode (My account, admins, before go-live): turned on with the admin's password, httpOnly cookie on that device for 60 minutes or until sign-out, red "Developer mode" marker in the top bar while on; deletes don't ask again. The cookie only shows the panels; `delete_test_document()` still enforces admin / not imported / not in Xero / no cutover | User asked for a settings switch so staff never see delete during the shadow run |
 | 2026-11-09 | Line comments: `invoice_lines.comment` (prints under the line, italic) and `job_card_comment` ("Mechanic:", job card only) shown and editable on job cards; products get default `comment` / `job_card_comment` (migration `…090917`), copied onto the line when picked and editable per job; copied by credit notes and void-and-copy. Printed Bill to adds the customer's phone(s) and email (user's dad) | WS prints the SERVICE checklist under the line (user's sample invoice). 2,349 imported lines already had comments but nothing showed them; the importer had skipped the product-level defaults (2 products in WS: SERVICE and one fitment) |
 | 2026-11-09 | Lines are grouped by type (Labour, Parts, Consumables, Accessories, Tyres, Sublet, Freight, then Other) with a total per section, on the job card and the printed invoice/quote/estimate; the printout also gets Item and GST columns (`groupLines()` in `jobs/statuses.ts`). Display only: stored lines and totals unchanged | Matches WS's printout (user's sample) |
+| 2026-11-09 | Next service (date and/or km) is set from the job card's Vehicle panel, on open job cards and finalised invoices (not voided), with a "+6 months / +10,000 km" quick fill from today and the job's odometer. It stays on the vehicle (as before), so the printout shows the vehicle's current next service | WS sets it on the job card (user report); it was only editable on the vehicle page |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -262,6 +263,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Next service on the job card (2026-11-09, local, not deployed).** No migration.
 - **Lines grouped by type LIVE (2026-11-09, `workshop-f2r1tuneb`, upload checked clean).**
 - **Line comments + Bill-to phone/email LIVE (2026-11-09).** Migration `20261109090917_product_comments` pushed and the 2 product defaults loaded by the user (one terminal run); verified (SERVICE has its checklist, imported total unchanged). Deployed `workshop-nll26ubgf` (upload checked clean). Fresh imports get product comments from `import-ws.py`. Open for UAT: bank details and phone numbers on the user's WS sample invoice differ from `lib/business.ts` (landline + mobile 0430 851 238 vs 0403 590 048).
 - **Weak-password message fix LIVE (2026-11-09, `workshop-nimuk5paq`, upload checked clean).** Adding staff failed on live with "Couldn't create the login": Supabase leaked-password protection returned 422 "Password is known to be weak" (3 attempts in the logs). Add staff / reset password / change own password now say so.
@@ -658,3 +660,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Pushed product comments + loaded defaults (user, one password), deployed line comments (`workshop-nll26ubgf`).
 - 2026-11-09 · Claude Code / Opus 5.5 · Grouped lines by type with section totals on job card and printouts. Checked on fake data (Labour $154 + Parts $44 sections, printout with Item/GST columns, no sideways scroll at 375 px).
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed grouped lines (`workshop-f2r1tuneb`, upload checked clean).
+- 2026-11-09 · Claude Code / Opus 5.5 · Next service form on the job card. Checked on fake data: quick fill gave 9/5/2027 and 210,400 + 10,000 km, saved to the vehicle, "Next service saved." shown.

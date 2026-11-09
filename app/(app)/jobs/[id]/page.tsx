@@ -5,11 +5,12 @@ import { requireStaff } from "@/lib/staff";
 import { devModeUntil } from "@/lib/dev-mode";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, convertQuote, convertToQuote, copyToNewJob, deleteTestDocument, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, convertToQuote, copyToNewJob, deleteTestDocument, setNextService, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
 import { DeleteTestForm, FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
 import { JobDetailsForm } from "./job-details-form";
+import { NextServiceForm } from "./next-service-form";
 
 const panel = "overflow-hidden rounded border border-line bg-panel";
 const head = "border-t-2 border-t-accent bg-panel-head px-4 py-2 font-bold";
@@ -333,7 +334,17 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
                   <Link href={`/vehicles/${v.id}`} className="text-lg font-bold text-accent hover:underline">{v.rego ?? "No rego"}</Link>
                   <p>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</p>
                   {v.vin && <p className="text-muted">VIN {v.vin}</p>}
-                  {v.next_service && <p className="mt-1">Next service due {ddmmyyyy(v.next_service)}</p>}
+                  {job.voided ? (
+                    v.next_service && <p className="mt-1">Next service due {ddmmyyyy(v.next_service)}</p>
+                  ) : (
+                    <NextServiceForm
+                      action={setNextService.bind(null, id, v.id)}
+                      date={v.next_service ?? ""}
+                      km={v.next_service_km?.toString() ?? ""}
+                      odometer={job.odometer ?? v.odometer ?? null}
+                      today={todayISO()}
+                    />
+                  )}
                 </>
               ) : <p className="text-muted">No vehicle</p>}
             </div>

@@ -462,3 +462,19 @@ export async function deleteTestDocument(id: string, prev: FormState, formData: 
   revalidatePath("/dashboard");
   redirect("/jobs");
 }
+
+/** Sets the vehicle's next service (date and/or km) from its job card or invoice. It's vehicle data, so finalised invoices allow it too. */
+export async function setNextService(jobId: string, vehicleId: string, prev: FormState, formData: FormData): Promise<FormState> {
+  if (!UUID.test(jobId) || !UUID.test(vehicleId)) throw new Error("Bad vehicle");
+  const date = String(formData.get("next_service") ?? "").trim();
+  const kmRaw = String(formData.get("next_service_km") ?? "").replace(/\D/g, "");
+  if (date && !DATE.test(date)) return failed(prev, formData, "Check the date.");
+  const km = kmRaw ? Number(kmRaw) : null;
+  if (km !== null && km > 2_000_000) return failed(prev, formData, "Check the km.");
+  const supabase = await staffClient();
+  const { error } = await supabase.from("vehicles").update({ next_service: date || null, next_service_km: km }).eq("id", vehicleId);
+  if (error) return failed(prev, formData, "Couldn't save. Try again.");
+  revalidatePath(`/jobs/${jobId}`);
+  revalidatePath(`/vehicles/${vehicleId}`);
+  return { n: prev.n + 1, ok: "Next service saved." };
+}
