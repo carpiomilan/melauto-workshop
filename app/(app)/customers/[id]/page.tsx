@@ -47,7 +47,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               <span className="text-lg">{customerName(cust)}</span>
               {cust.cash_or_account === "account" && <span className="rounded bg-amber-100 px-2 text-sm font-normal">Account customer</span>}
               {owing > 0 && <span className="rounded bg-red-100 px-2 text-sm font-normal text-red-800">Owing {money(owing)}</span>}
-              <div className="ml-auto"><NewMenu customerId={id} /></div>
+              <div className="ml-auto"><NewMenu customerId={id} vehicles={vehicles.data!.map((v) => ({ id: v.id, rego: v.rego }))} /></div>
             </div>
             {added && <p role="status" className="mx-4 mt-3 rounded border border-teal-300 bg-teal-50 p-2 text-sm">Customer added. Add their vehicle below.</p>}
             <CustomerForm
