@@ -263,7 +263,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Next service on the job card (2026-11-09, local, not deployed).** No migration.
+- **Next service on the job card LIVE (2026-11-09, `workshop-beg4xgtew`, upload checked clean).**
 - **Lines grouped by type LIVE (2026-11-09, `workshop-f2r1tuneb`, upload checked clean).**
 - **Line comments + Bill-to phone/email LIVE (2026-11-09).** Migration `20261109090917_product_comments` pushed and the 2 product defaults loaded by the user (one terminal run); verified (SERVICE has its checklist, imported total unchanged). Deployed `workshop-nll26ubgf` (upload checked clean). Fresh imports get product comments from `import-ws.py`. Open for UAT: bank details and phone numbers on the user's WS sample invoice differ from `lib/business.ts` (landline + mobile 0430 851 238 vs 0403 590 048).
 - **Weak-password message fix LIVE (2026-11-09, `workshop-nimuk5paq`, upload checked clean).** Adding staff failed on live with "Couldn't create the login": Supabase leaked-password protection returned 422 "Password is known to be weak" (3 attempts in the logs). Add staff / reset password / change own password now say so.
@@ -661,3 +661,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Grouped lines by type with section totals on job card and printouts. Checked on fake data (Labour $154 + Parts $44 sections, printout with Item/GST columns, no sideways scroll at 375 px).
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed grouped lines (`workshop-f2r1tuneb`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Next service form on the job card. Checked on fake data: quick fill gave 9/5/2027 and 210,400 + 10,000 km, saved to the vehicle, "Next service saved." shown.
+- 2026-11-09 · Claude Code / Opus 5.5 · Deployed next service on the job card (`workshop-beg4xgtew`, upload checked clean).
