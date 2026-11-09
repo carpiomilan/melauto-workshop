@@ -256,7 +256,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Sales report + dashboard sales tiles + void and copy (2026-11-09, local, not deployed).**
+- **Sales report + dashboard sales tiles + void and copy LIVE (2026-11-09, `workshop-mn7c51w83`, upload checked clean).**
 - **Line type prefill LIVE (2026-11-09, `workshop-rg0wyvgpo`, upload checked clean):** picking a product now also sets Type (still changeable; the saved line uses what's shown).
 - **New job card / quote + type switch + add-line alignment LIVE (2026-11-09, `workshop-1qy149fqg`, upload checked clean).** No migration needed.
 - **HTML notes fix LIVE (2026-11-09).** Migrations `…132923_xero_sync` and `…150823_html_notes_to_text` pushed by the user and verified: 0 tags or entities left in notes, 1,801 notes with bullets, total $2,697,965.06 unchanged, `invoices_guard_finalised` re-enabled, job 55560 = heading + 5 bullets. Xero settings table now exists on live (no cutover date, so inert).
@@ -633,3 +633,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed line type prefill (`workshop-rg0wyvgpo`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Sales report and dashboard tiles. Checked against WS on the real import (local): 3–9 Nov 14 invoices, $6,036.41 / $603.59 / $6,640.00, cost $118.18, profit $5,918.23, GP 98.04 (same as WS's PDF); tiles $0.00 / $6,640.00 / $9,220.00 (same as WS). Live has one extra $130 invoice finalised in-app during testing. · Run `supabase test db` before `make-local-staff.mjs` (extra local admins break the admin-guard test). Local reset to the fake seed after.
 - 2026-11-09 · Claude Code / Opus 5.5 · Void and copy: tested on fake data (custom line $165 → finalise → void and copy → original voided with reason, new open job card with the same line, browser lands on it). `SubmitButton` now takes `name`/`value`. · In the hidden pane, scripts right after a client navigation can grab the previous page's form (Activity); navigate fresh before driving forms.
+- 2026-11-09 · Claude Code / Opus 5.5 · Deployed sales report, dashboard sales tiles and void and copy (`workshop-mn7c51w83`, upload checked clean).
