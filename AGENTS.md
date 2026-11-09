@@ -260,7 +260,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Transaction Centre All + Credits tabs (2026-11-09, local, not deployed).** All = every document (open first, then newest by date and number), 100 per page with Newer/Older.
+- **Transaction Centre All + Credits tabs LIVE (2026-11-09, `workshop-ct65t3n2y`, upload checked clean).** All = every document (open first, then newest by date and number), 100 per page with Newer/Older.
 - **Products add/edit + diary month view LIVE (2026-11-09, `workshop-mfe51xpsx`, upload checked clean).**
 - **Delete test documents + Developer mode LIVE (2026-11-09).** Migration `20261109033432_delete_test_documents` pushed by the user and verified (security definer, anon can't execute, guard flag in both guards, imported total $2,697,965.06 unchanged, no cutover date); deployed `workshop-i7bil7j1w` (upload checked clean). Live has 3 test documents (55566, 55567 open; 55568 finalised $130). Security advisor now also flags `delete_test_document` as callable by signed-in users: intended (it checks admin + cutover itself). **Shadow run caveat:** WS has kept numbering since the 7 Nov export, so our numbers only line up with WS after a fresh re-import (cutover reset script, not yet written).
 - **Sales report + dashboard sales tiles + void and copy LIVE (2026-11-09, `workshop-mn7c51w83`, upload checked clean).**
@@ -646,3 +646,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Developer mode switch (lib/dev-mode.ts, My account panel, header marker, cleared on sign-out). Tested locally: panel hidden when off, on until +60 min after the password, panel and marker shown, Turn off hides them again.
 - 2026-11-09 · Claude Code / Opus 5.5 · User pushed `…033432_delete_test_documents` (one attempt); developer mode deployed (`workshop-i7bil7j1w`). Verified via MCP. · Expected advisor WARN: `authenticated_security_definer_function_executable` for `delete_test_document`.
 - 2026-11-09 · Claude Code / Opus 5.5 · Added All and Credits tabs to the Transaction Centre (WS has Quote / Open Invoices / Credits / All). Checked on fake data.
+- 2026-11-09 · Claude Code / Opus 5.5 · Deployed All + Credits tabs (`workshop-ct65t3n2y`, upload checked clean).
