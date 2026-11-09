@@ -34,6 +34,17 @@ td, th, dd, li {
   overflow-wrap: anywhere;
 }
 
+/* Item codes: words stay whole (SERVICE never splits) and wrap at spaces. Only a single word
+   wider than the column breaks. The inner width cap stops one huge code setting the column. */
+td.code {
+  overflow-wrap: normal;
+}
+td.code > .code-wrap {
+  min-width: 5.5rem;
+  max-width: 10rem;
+  overflow-wrap: break-word;
+}
+
 /* ...except money, quantities, headers and totals: right-aligned by convention in this app,
    and they must never break mid-number. */
 th, td.text-right, dd.text-right, tfoot td {

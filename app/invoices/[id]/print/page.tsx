@@ -143,7 +143,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
             <tr className="bg-gray-200 print:bg-gray-200"><td colSpan={6} className="px-1 py-0.5 text-xs font-bold uppercase">{g.label}</td></tr>
             {g.lines.map((l) => (
               <tr key={l.id} className="border-b border-gray-300 align-top">
-                <td className="py-1 pr-2 text-muted">{l.item_code}</td>
+                <td className="code py-1 pr-2 text-muted"><div className="code-wrap">{l.item_code}</div></td>
                 <td className="py-1 pr-2">
                   {l.description}{isGstFree(l) && " *"}
                   {l.comment && <div className="mt-0.5 whitespace-pre-wrap text-xs italic">{l.comment}</div>}

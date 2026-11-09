@@ -100,9 +100,11 @@ export function JobLines({
               <EditRow key={l.id} line={l} action={updateAction.bind(null, l.id)} done={() => setEditing(null)} />
             ) : (
               <tr key={l.id} className={`border-b border-line ${l.pending ? "text-muted" : ""}`}>
-                <td className="px-3 py-2">
-                  {l.item_code ?? "—"}
-                  {l.line_type && <span className="ml-1 whitespace-nowrap text-xs capitalize text-muted">{l.line_type}</span>}
+                <td className="code px-3 py-2">
+                  <div className="code-wrap">
+                    {l.item_code ?? "—"}
+                    {l.line_type && <span className="ml-1 whitespace-nowrap text-xs capitalize text-muted">{l.line_type}</span>}
+                  </div>
                 </td>
                 <td className="px-3 py-2">
                   {l.description}
