@@ -13,12 +13,12 @@ plus statements and the CSV/QuickBooks exports.
 | Sales Report (order by customer/date/rego/type; invoice/credit; cash/account; summary) | ✅ `/reports/sales` | Same totals as WS to the cent. Missing filters: order by, cash/account, summary-only |
 | Sales Breakup | ❌ | By line type (labour / parts / consumables…). Easy: every line has a type |
 | Item Sales (by item, brand, group) | ❌ | Product sales and quantities. Easy |
-| Payment Reconciliation | ❌ | Takings by payment method per day (cash-up). Easy: payments record the method |
+| Payment Reconciliation | ✅ `/reports/payments` | Per day × method, then every payment by method; deposits and refunds included |
 
 ## Customer reports
 | WS report | Here | Notes |
 |---|---|---|
-| Customer Balances / Outstanding Customer Balances | ❌ | Debtors list, aged. Easy: balances are tracked |
+| Customer Balances / Outstanding Customer Balances | ✅ `/reports/debtors` | Aged current / 31–60 / 61–90 / 90+ by invoice date; matched live (4 customers, $2,095.00) |
 | Customer Listing | ≈ `/customers` | No printable/CSV version |
 | Customer Sales | ≈ customer page | Per-customer sales over a date range |
 | Customer Open Deposits | ❌ | Deposits exist on job cards; easy to list |
@@ -64,7 +64,7 @@ WS Export page: Customers, Vehicles, Suppliers, Products, History (CSV, emailed)
 Export. Here: ❌ no CSV downloads (the nightly encrypted backup is a full copy, not for Excel).
 
 ## Suggested order
-1. Outstanding customer balances (aged) + Payment reconciliation (takings by method)
+1. ~~Outstanding customer balances + Payment reconciliation~~ done 2026-11-10
 2. Sales breakup + Item sales
 3. CSV exports (customers, vehicles, products, invoices)
 4. Statements (with emailing)

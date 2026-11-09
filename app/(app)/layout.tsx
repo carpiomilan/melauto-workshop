@@ -107,6 +107,10 @@ async function AdminLink() {
   if (staff?.role !== "admin" && staff?.role !== "advisor") return null;
   return (
     <>
+      <NavLink href="/reports">
+        <Icon d="M4 16V9m4 7V5m4 11v-5m4 5V7" />
+        <span>Reports</span>
+      </NavLink>
       <div className="hidden px-3 pt-4 pb-1.5 text-[11px] font-bold tracking-wider text-sidebar-text/60 uppercase md:block">
         Admin
       </div>
