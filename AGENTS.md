@@ -268,6 +268,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Search drop-down fix (2026-11-10, local, not deployed):** the picker list is `position: fixed` (placed from the input, opens upward when there's more room above, max 288 px within the screen), so panels with `overflow-hidden` no longer cut it off.
 - **Customer + New menu simplified LIVE (2026-11-10, `workshop-cxi0sxk8j`, upload checked clean):** plain Booking / Job card / Quote. `/bookings/new?customer=` carries the customer (hidden `customer_id`), preselects their car if they have exactly one, and a booking with no car keeps the customer (also on edit).
 - **+ New menu fixes LIVE (2026-11-10, `workshop-7ayd374ll`, upload checked clean):** closes on outside click / Escape; customer menu offers Booking per vehicle (or "add vehicle first" → vehicle form → back to a new booking).
 - **"+ New" menu on customer and vehicle pages LIVE (2026-11-10, `workshop-2f4crnuzr`, upload checked clean).** Booking / Job card / Quote, prefilled (`app/(app)/new-menu.tsx`, native `<details>`). No migration.
@@ -686,3 +687,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed + New menu fixes (`workshop-7ayd374ll`, upload checked clean).
 - 2026-11-10 · Claude Code / Opus 5.5 · User disliked per-vehicle booking entries: customer menu is Booking / Job card / Quote again; bookings can belong to a customer without a car. Checked on fake data (prefill with their one car; saved car-less booking kept the customer).
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed the simpler customer menu (`workshop-cxi0sxk8j`, upload checked clean).
+- 2026-11-10 · Claude Code / Opus 5.5 · Product list cut off at the panel edge (user screenshot): SearchPicker list now fixed-positioned and sized to the viewport. Checked at 1280x800: list bottom 787/800, last item reachable.

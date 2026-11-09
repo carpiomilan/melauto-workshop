@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition } from "react";
 import type { Option } from "./actions";
 
 /**
@@ -28,6 +28,28 @@ export function SearchPicker({
   const [searching, startSearch] = useTransition();
   const listId = useId();
   const seq = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  // The list floats above everything (fixed), so a panel's overflow can't cut it off. It
+  // opens below the box, or above it when there's more room there, and fits the screen.
+  const [place, setPlace] = useState<React.CSSProperties>({});
+  const showList = open && text.trim() !== "";
+  useLayoutEffect(() => {  // before paint, so the list never flashes unplaced
+    if (!showList) return;
+    const update = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
+      const below = innerHeight - r.bottom - 8, above = r.top - 8;
+      const up = below < 200 && above > below;
+      setPlace({
+        position: "fixed", left: r.left, width: r.width, maxHeight: Math.min(288, up ? above : below),
+        ...(up ? { bottom: innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+      });
+    };
+    update();
+    addEventListener("scroll", update, true);
+    addEventListener("resize", update);
+    return () => { removeEventListener("scroll", update, true); removeEventListener("resize", update); };
+  }, [showList]);
 
   useEffect(() => {
     if (!open || !text.trim()) return;
@@ -50,7 +72,7 @@ export function SearchPicker({
   }
 
   return (
-    <div className="relative min-w-0">
+    <div ref={box} className="relative min-w-0">
       <input type="hidden" name={name} value={chosen?.id ?? ""} />
       <input type="hidden" name={`${name}_label`} value={chosen?.label ?? ""} />
       {chosen && !open ? (
@@ -81,8 +103,8 @@ export function SearchPicker({
           className="w-full rounded border border-line px-2 py-1.5"
         />
       )}
-      {open && text.trim() && (
-        <ul id={listId} role="listbox" className={`absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded border border-line bg-panel shadow ${answeredFor !== text ? "opacity-60" : ""}`}>
+      {showList && (
+        <ul id={listId} role="listbox" style={place} className={`z-50 overflow-auto rounded border border-line bg-panel shadow-lg ${answeredFor !== text ? "opacity-60" : ""}`}>
           {(searching || answeredFor !== text) && results.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">Searching…</li>}
           {!searching && answeredFor === text && results.length === 0 && <li className="px-2 py-1.5 text-sm text-muted">No matches</li>}
           {footer && <li className="border-b border-line px-2 py-1.5 text-sm" onMouseDown={(e) => e.preventDefault()}>{footer}</li>}
