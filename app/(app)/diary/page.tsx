@@ -4,6 +4,14 @@ import { customerName, DATE } from "@/lib/format";
 import { addDays, dateOf, formatDay, formatWeekRange, minutesOfDay, startOfWeek, todayISO, zoned } from "@/lib/time";
 import { DiaryBoard, type DiaryBooking } from "./diary-board";
 import { DiaryWeek } from "./diary-week";
+import { DiaryMonth } from "./diary-month";
+
+/** First of the month `n` months from the month of `dateISO`. */
+const monthStart = (dateISO: string, n = 0) => {
+  const d = new Date(`${dateISO.slice(0, 8)}01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
 
 
 export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
@@ -11,10 +19,15 @@ export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
   const { date: raw, view: rawView } = await searchParams;
   const today = todayISO();
   const date = typeof raw === "string" && DATE.test(raw) ? raw : today;
-  const isWeek = rawView === "week";
+  const view = rawView === "week" || rawView === "month" ? rawView : "day";
+  const isWeek = view === "week";
   const weekStart = isWeek ? startOfWeek(date) : date;
-  const rangeStart = isWeek ? weekStart : date;
-  const rangeEnd = addDays(rangeStart, isWeek ? 7 : 1);
+  // Month: whole Mon–Sun weeks covering the month.
+  const month = monthStart(date);
+  const gridStart = startOfWeek(month);
+  const weeks = Math.ceil((Date.parse(monthStart(date, 1)) - Date.parse(gridStart)) / (7 * 86_400_000));
+  const rangeStart = view === "month" ? gridStart : weekStart;
+  const rangeEnd = addDays(rangeStart, view === "month" ? weeks * 7 : isWeek ? 7 : 1);
 
   const [mechanics, bookings] = await Promise.all([
     supabase.from("staff").select("id, full_name").eq("role", "mechanic").eq("active", true).order("full_name"),
@@ -48,9 +61,14 @@ export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
   }));
 
   const btn = "border border-line bg-btn px-3 py-1 hover:bg-btn-active";
-  const prevHref = isWeek ? `/diary?view=week&date=${addDays(weekStart, -7)}` : `/diary?date=${addDays(date, -1)}`;
-  const todayHref = isWeek ? "/diary?view=week" : "/diary";
-  const nextHref = isWeek ? `/diary?view=week&date=${addDays(weekStart, 7)}` : `/diary?date=${addDays(date, 1)}`;
+  const step = { day: [addDays(date, -1), addDays(date, 1)], week: [addDays(weekStart, -7), addDays(weekStart, 7)], month: [monthStart(date, -1), monthStart(date, 1)] }[view];
+  const viewQ = view === "day" ? "" : `view=${view}&`;
+  const prevHref = `/diary?${viewQ}date=${step[0]}`;
+  const todayHref = view === "day" ? "/diary" : `/diary?view=${view}`;
+  const nextHref = `/diary?${viewQ}date=${step[1]}`;
+  const title = view === "month"
+    ? new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${month}T12:00:00Z`))
+    : isWeek ? formatWeekRange(weekStart) : formatDay(date);
 
   return (
     <section className="overflow-hidden rounded border border-line bg-panel">
@@ -61,35 +79,33 @@ export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
         </Link>
       </div>
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <h2 className="font-bold">{isWeek ? formatWeekRange(weekStart) : formatDay(date)}</h2>
+        <h2 className="font-bold">{title}</h2>
         <div className="ml-auto flex" role="group" aria-label="Diary view">
-          <Link
-            href={`/diary?date=${date}`}
-            aria-current={isWeek ? undefined : "page"}
-            className={`rounded-l border border-line px-3 py-1 ${isWeek ? "bg-btn hover:bg-btn-active" : "bg-btn-active font-bold"}`}
-          >
-            Day
-          </Link>
-          <Link
-            href={`/diary?view=week&date=${date}`}
-            aria-current={isWeek ? "page" : undefined}
-            className={`rounded-r border border-l-0 border-line px-3 py-1 ${isWeek ? "bg-btn-active font-bold" : "bg-btn hover:bg-btn-active"}`}
-          >
-            Week
-          </Link>
+          {(["day", "week", "month"] as const).map((v, i) => (
+            <Link
+              key={v}
+              href={v === "day" ? `/diary?date=${date}` : `/diary?view=${v}&date=${date}`}
+              aria-current={view === v ? "page" : undefined}
+              className={`border border-line px-3 py-1 capitalize ${i === 0 ? "rounded-l" : "border-l-0"} ${i === 2 ? "rounded-r" : ""} ${view === v ? "bg-btn-active font-bold" : "bg-btn hover:bg-btn-active"}`}
+            >
+              {v}
+            </Link>
+          ))}
         </div>
         <div className="flex">
-          <Link href={prevHref} className={`${btn} rounded-l`} aria-label={isWeek ? "Previous week" : "Previous day"}>‹</Link>
+          <Link href={prevHref} className={`${btn} rounded-l`} aria-label={`Previous ${view}`}>‹</Link>
           <Link href={todayHref} className={`${btn} border-l-0`}>Today</Link>
-          <Link href={nextHref} className={`${btn} rounded-r border-l-0`} aria-label={isWeek ? "Next week" : "Next day"}>›</Link>
+          <Link href={nextHref} className={`${btn} rounded-r border-l-0`} aria-label={`Next ${view}`}>›</Link>
         </div>
         <form className="flex gap-1">
-          {isWeek && <input type="hidden" name="view" value="week" />}
+          {view !== "day" && <input type="hidden" name="view" value={view} />}
           <input type="date" name="date" defaultValue={date} className="rounded border border-line px-2 py-1" aria-label="Go to date" />
           <button className={`${btn} rounded`}>Go</button>
         </form>
       </div>
-      {isWeek ? (
+      {view === "month" ? (
+        <DiaryMonth gridStart={gridStart} weeks={weeks} month={month.slice(0, 7)} today={today} bookings={items} />
+      ) : isWeek ? (
         <DiaryWeek weekStart={weekStart} today={today} bookings={items} showMechanic={mechanics.data.length > 0} />
       ) : (
         <DiaryBoard key={date} date={date} columns={columns} bookings={items} />

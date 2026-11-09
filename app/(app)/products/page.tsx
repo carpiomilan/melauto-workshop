@@ -12,6 +12,7 @@ const TYPES = [
   ["consumable", "Consumables"],
   ["tyre", "Tyres"],
   ["sublet", "Sublet"],
+  ["inactive", "Inactive"],
 ] as const;
 
 export default async function ProductsPage({ searchParams }: PageProps<"/products">) {
@@ -23,11 +24,11 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   let query = supabase
     .from("products")
     .select("id, item_code, description, product_type, brand, retail_price, gst_free, active")
-    .eq("active", true)
+    .eq("active", type !== "inactive")
     .order("item_code")
     .limit(200);
 
-  if (type !== "all") query = query.eq("product_type", type);
+  if (type !== "all" && type !== "inactive") query = query.eq("product_type", type);
   if (q) query = query.or(`item_code.ilike.%${q}%,description.ilike.%${q}%`);
 
   const { data: products, error } = await query;
@@ -40,6 +41,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
     <section className={panel}>
       <div className={`${head} flex flex-wrap items-center gap-3`}>
         <h1 className="text-lg">Products &amp; Labour</h1>
+        <Link href="/products/new" className="rounded bg-accent px-3 py-1 text-sm font-bold text-white hover:bg-accent-dark">+ New</Link>
         <form className="flex min-w-0 gap-1 text-sm font-normal">
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           <input
@@ -90,7 +92,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             <tbody>
               {products.map((p) => (
                 <tr key={p.id} className="border-b border-line last:border-b-0 hover:bg-canvas">
-                  <td className="whitespace-nowrap px-4 py-2 font-bold">{p.item_code}</td>
+                  <td className="whitespace-nowrap px-4 py-2 font-bold"><Link href={`/products/${p.id}`} className="text-accent hover:underline">{p.item_code}</Link></td>
                   <td className="px-4 py-2">{p.description || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-2 capitalize">{p.product_type}</td>
                   <td className="px-4 py-2 text-muted">{p.brand || "—"}</td>
