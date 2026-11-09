@@ -25,10 +25,11 @@ const durationLabel = (m: number) => (m < 60 ? `${m} min` : `${m / 60} hr${m > 6
 const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 
 export function BookingForm({
-  action, vehicle, mechanics, defaults, updatedAt, saved, submitLabel, children,
+  action, vehicle, customer, mechanics, defaults, updatedAt, saved, submitLabel, children,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   vehicle?: Option | null; // the booking's current vehicle, when editing
+  customer?: { id: string; name: string } | null; // started from a customer page
   mechanics: MechanicOption[];
   defaults: BookingDefaults;
   updatedAt?: string; // set when editing: enables the "someone else saved" check
@@ -53,6 +54,8 @@ export function BookingForm({
   return (
     <form key={state.n} action={formAction} className="grid max-w-2xl gap-4 p-4 sm:grid-cols-2">
       {updatedAt && <input type="hidden" name="updated_at" value={updatedAt} />}
+      {customer && <input type="hidden" name="customer_id" value={customer.id} />}
+      {customer && <p className="text-sm sm:col-span-2">Customer: <strong>{customer.name}</strong> <span className="text-muted">(pick their car below, or leave it blank)</span></p>}
       {(state.error || okMessage) && (
         <p role={state.error ? "alert" : "status"} className={`rounded border p-2 sm:col-span-2 ${state.error ? (state.conflict ? "border-amber-300 bg-amber-50" : "border-red-300 bg-red-50") : "border-teal-300 bg-teal-50"}`}>
           {state.error ?? okMessage}

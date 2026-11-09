@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { customerName } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { UUID } from "@/lib/format";
@@ -16,7 +17,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const { saved } = await searchParams;
 
   const [{ data: b, error }, mechanics] = await Promise.all([
-    supabase.from("bookings").select("*").eq("id", id).maybeSingle(),
+    supabase.from("bookings").select("*, customers(id, first_name, last_name, company_name)").eq("id", id).maybeSingle(),
     bookingMechanics(supabase),
   ]);
   if (error) throw error;
@@ -41,6 +42,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           updatedAt={b.updated_at}
           saved={saved === "1"}
           vehicle={vehicle}
+          // A booking made from a customer page without a car keeps its customer when edited.
+          customer={!b.vehicle_id && b.customers ? { id: b.customers.id, name: customerName(b.customers) } : null}
           mechanics={mechanics}
           submitLabel="Save changes"
           defaults={{

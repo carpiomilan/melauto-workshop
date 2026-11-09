@@ -29,7 +29,9 @@ async function parse(supabase: Supabase, formData: FormData) {
   }
   const starts = zoned(date, Number(m[1]) * 60 + Number(m[2]));
 
-  let customerId: string | null = null;
+  // The vehicle's owner; with no vehicle, the customer it was started from (customer page).
+  const formCustomer = String(formData.get("customer_id") ?? "");
+  let customerId: string | null = UUID.test(formCustomer) ? formCustomer : null;
   if (vehicleId) {
     const { data, error } = await supabase.from("vehicles").select("customer_id").eq("id", vehicleId).single();
     if (error) throw error;
