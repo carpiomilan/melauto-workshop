@@ -260,7 +260,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Weak-password message fix (2026-11-09, local, not deployed).** Adding staff failed on live with "Couldn't create the login": Supabase leaked-password protection returned 422 "Password is known to be weak" (3 attempts in the logs). Add staff / reset password / change own password now say so.
+- **Weak-password message fix LIVE (2026-11-09, `workshop-nimuk5paq`, upload checked clean).** Adding staff failed on live with "Couldn't create the login": Supabase leaked-password protection returned 422 "Password is known to be weak" (3 attempts in the logs). Add staff / reset password / change own password now say so.
 - **Transaction Centre All + Credits tabs LIVE (2026-11-09, `workshop-ct65t3n2y`, upload checked clean).** All = every document (open first, then newest by date and number), 100 per page with Newer/Older.
 - **Products add/edit + diary month view LIVE (2026-11-09, `workshop-mfe51xpsx`, upload checked clean).**
 - **Delete test documents + Developer mode LIVE (2026-11-09).** Migration `20261109033432_delete_test_documents` pushed by the user and verified (security definer, anon can't execute, guard flag in both guards, imported total $2,697,965.06 unchanged, no cutover date); deployed `workshop-i7bil7j1w` (upload checked clean). Live has 3 test documents (55566, 55567 open; 55568 finalised $130). Security advisor now also flags `delete_test_document` as callable by signed-in users: intended (it checks admin + cutover itself). **Shadow run caveat:** WS has kept numbering since the 7 Nov export, so our numbers only line up with WS after a fresh re-import (cutover reset script, not yet written).
@@ -649,3 +649,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Added All and Credits tabs to the Transaction Centre (WS has Quote / Open Invoices / Credits / All). Checked on fake data.
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed All + Credits tabs (`workshop-ct65t3n2y`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Diagnosed "creating users not working": edge logs showed POST /auth/v1/admin/users 422, auth logs "Password is known to be weak and easy to guess" (leaked-password protection, on since 2026-11-08). Fixed the three password messages. · Supabase logs MCP now uses ClickHouse: `select ... from logs where source = 'auth_logs'` with `log_attributes['error']` (old `auth_logs` table name no longer works).
+- 2026-11-09 · Claude Code / Opus 5.5 · Deployed the weak-password message fix (`workshop-nimuk5paq`, upload checked clean).
