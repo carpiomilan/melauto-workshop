@@ -268,7 +268,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **+ New menu fixes (2026-11-10, local, not deployed):** closes on outside click / Escape; customer menu offers Booking per vehicle (or "add vehicle first" → vehicle form → back to a new booking).
+- **+ New menu fixes LIVE (2026-11-10, `workshop-7ayd374ll`, upload checked clean):** closes on outside click / Escape; customer menu offers Booking per vehicle (or "add vehicle first" → vehicle form → back to a new booking).
 - **"+ New" menu on customer and vehicle pages LIVE (2026-11-10, `workshop-2f4crnuzr`, upload checked clean).** Booking / Job card / Quote, prefilled (`app/(app)/new-menu.tsx`, native `<details>`). No migration.
 - **Payment reconciliation + outstanding balances reports LIVE (2026-11-10, `workshop-o946y1hsj`, upload checked clean).**
 - **Branches LIVE (2026-11-10).** Migration `20261110000000_branches` pushed by the user and verified (every live record and both staff on Truganina, counts identical before/after, total $2,698,085.06 incl. 3 app-made test docs, 13 restrictive policies); deployed `workshop-mx5iissn5` (upload checked clean). Advisor: expected WARN for `grant_current_branch` (checks admin itself). **Not yet exercised on live:** the switcher (no live login has two branches yet); when The North access is first granted, check switching on live (the `x-location` header must pass Supabase's gateway; it did locally). **Waiting on the user:** The North's export (prefix/start numbers, optional history import with `scripts/import-ws.py exports/north/ north`), its ABN/address/phone/email/payment note, and which logins get The North.
@@ -682,3 +682,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-10 · Claude Code / Opus 5.5 · "+ New" drop-down (Booking / Job card / Quote) replaces "+ New booking" on vehicle pages and "Book" on customer vehicle rows; customer header gets Job card / Quote. Checked on fake data (links prefilled, /jobs/new shows the customer).
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed the + New menu (`workshop-2f4crnuzr`, upload checked clean).
 - 2026-11-10 · Claude Code / Opus 5.5 · + New menu: client component now (outside click / Escape closes it); customer header gets Booking entries from their vehicles. Checked on fake data.
+- 2026-11-10 · Claude Code / Opus 5.5 · Deployed + New menu fixes (`workshop-7ayd374ll`, upload checked clean).
