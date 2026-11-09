@@ -11,7 +11,7 @@ export default async function NewProductPage() {
       <section className="overflow-hidden rounded border border-line bg-panel">
         <h1 className="border-t-2 border-t-accent bg-panel-head px-4 py-2 text-lg font-bold">New product or labour item</h1>
         <ProductForm action={createProduct} submitLabel="Add product"
-          values={{ item_code: "", description: "", brand: "", product_type: "part", retail_price: "", cost: "", gst_free: false, active: true }} />
+          values={{ item_code: "", description: "", brand: "", product_type: "part", retail_price: "", cost: "", comment: "", job_card_comment: "", gst_free: false, active: true }} />
       </section>
     </div>
   );

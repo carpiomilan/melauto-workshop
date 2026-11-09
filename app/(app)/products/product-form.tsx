@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { SubmitButton } from "../../submit-button";
 
-export type ProductValues = Record<"item_code" | "description" | "brand" | "product_type" | "retail_price" | "cost", string> & { gst_free: boolean; active: boolean };
+export type ProductValues = Record<"item_code" | "description" | "brand" | "product_type" | "retail_price" | "cost" | "comment" | "job_card_comment", string> & { gst_free: boolean; active: boolean };
 
 const field = "w-full min-w-0 rounded border border-line px-2 py-1.5";
 const label = "flex min-w-0 flex-col gap-1 text-sm";
@@ -46,6 +46,8 @@ export function ProductForm({ action, values, updatedAt, saved, submitLabel }: {
         <label className="flex items-center gap-2"><input type="checkbox" name="gst_free" defaultChecked={v.gst_free} /> GST-free</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={v.active} /> Active (shows when adding lines)</label>
       </div>
+      <label className={`${label} sm:col-span-2`}>Comment (prints under the line)<textarea name="comment" rows={4} defaultValue={v.comment} placeholder="e.g. what a full service covers" className={field} /></label>
+      <label className={`${label} sm:col-span-2`}>Mechanic note (job card only)<textarea name="job_card_comment" rows={4} defaultValue={v.job_card_comment} className={field} /></label>
       <p className="text-xs text-muted sm:col-span-2 lg:col-span-4">
         These are the defaults when the product is added to a job card. Changing them doesn&apos;t change job cards or invoices it&apos;s already on.
       </p>

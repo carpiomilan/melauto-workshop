@@ -582,6 +582,7 @@ export type Database = {
         Row: {
           active: boolean
           brand: string | null
+          comment: string | null
           cost: number | null
           created_at: string
           default_labour_qty: number | null
@@ -591,6 +592,7 @@ export type Database = {
           id: string
           imported_id: string | null
           item_code: string
+          job_card_comment: string | null
           location: string | null
           price2: number | null
           price3: number | null
@@ -603,6 +605,7 @@ export type Database = {
         Insert: {
           active?: boolean
           brand?: string | null
+          comment?: string | null
           cost?: number | null
           created_at?: string
           default_labour_qty?: number | null
@@ -612,6 +615,7 @@ export type Database = {
           id?: string
           imported_id?: string | null
           item_code: string
+          job_card_comment?: string | null
           location?: string | null
           price2?: number | null
           price3?: number | null
@@ -624,6 +628,7 @@ export type Database = {
         Update: {
           active?: boolean
           brand?: string | null
+          comment?: string | null
           cost?: number | null
           created_at?: string
           default_labour_qty?: number | null
@@ -633,6 +638,7 @@ export type Database = {
           id?: string
           imported_id?: string | null
           item_code?: string
+          job_card_comment?: string | null
           location?: string | null
           price2?: number | null
           price3?: number | null

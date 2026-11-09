@@ -37,6 +37,8 @@ function parse(fd: FormData) {
       item_code, product_type, retail_price, cost,
       description: text(fd, "description")?.slice(0, 500) ?? null,
       brand: text(fd, "brand")?.slice(0, 80) ?? null,
+      comment: text(fd, "comment")?.slice(0, 4000) ?? null,
+      job_card_comment: text(fd, "job_card_comment")?.slice(0, 4000) ?? null,
       gst_free: fd.get("gst_free") === "on",
       active: fd.get("active") === "on",
     },

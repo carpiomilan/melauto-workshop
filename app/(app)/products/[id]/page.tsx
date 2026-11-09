@@ -36,6 +36,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
             item_code: p.item_code, description: p.description ?? "", brand: p.brand ?? "", product_type: p.product_type,
             retail_price: p.retail_price === null ? "" : Number(p.retail_price).toFixed(2),
             cost: p.cost === null ? "" : String(Number(p.cost)),
+            comment: p.comment ?? "", job_card_comment: p.job_card_comment ?? "",
             gst_free: p.gst_free, active: p.active,
           }}
         />

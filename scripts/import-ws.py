@@ -237,6 +237,8 @@ def main():
             "price3": dec(p.get("price3")), "price4": dec(p.get("price4")),
             "cost": dec(p.get("cost"), 4), "gst_free": boolish(p.get("gst_free")),
             "qty_on_hand": dec(p.get("quantity_on_hand")), "active": not boolish(p.get("inactive")),
+            # Default line comments (e.g. the SERVICE checklist); copied onto lines when picked.
+            "comment": text(p.get("comment")), "job_card_comment": text(p.get("job_card_comment")),
         })
 
     # Invoices (CSV) with links. Exact links come from the API pull (open invoices) and from

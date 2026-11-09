@@ -11,6 +11,8 @@ export type Line = {
   item_code: string | null;
   line_type: string | null;
   description: string | null;
+  comment?: string | null; // prints under the line
+  job_card_comment?: string | null; // for the mechanic
   quantity: number;
   unit_price: number;
   line_amount: number;
@@ -100,7 +102,13 @@ export function JobLines({
                   {l.item_code ?? "—"}
                   {l.line_type && <span className="ml-1 whitespace-nowrap text-xs capitalize text-muted">{l.line_type}</span>}
                 </td>
-                <td className="px-3 py-2">{l.description}</td>
+                <td className="px-3 py-2">
+                  {l.description}
+                  {l.comment && <div className="mt-0.5 whitespace-pre-wrap text-xs italic text-muted">{l.comment}</div>}
+                  {l.job_card_comment && (
+                    <div className="mt-0.5 whitespace-pre-wrap text-xs text-amber-800"><span className="font-bold">Mechanic: </span>{l.job_card_comment}</div>
+                  )}
+                </td>
                 <td className="px-3 py-2 text-right">{Number(l.quantity)}</td>
                 <td className="px-3 py-2 text-right">{l.pending && !l.unit_price ? "…" : money(l.unit_price)}</td>
                 <td className="px-3 py-2 text-right">{l.pending ? "saving…" : money(l.line_amount)}</td>
@@ -140,8 +148,12 @@ function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [type, setType] = useState("labour");
+  const [comment, setComment] = useState("");
+  const [jcComment, setJcComment] = useState("");
   function onPick(o: Option | null) {
     if (o?.type) setType(o.type);
+    setComment(o?.comment ?? "");
+    setJcComment(o?.jobCardComment ?? "");
     setDescription(o?.description ?? "");
     setPrice(o?.price === null || o?.price === undefined ? "" : o.price.toFixed(2));
   }
@@ -171,6 +183,14 @@ function AddLineForm({ add, error, inc }: { add: (fd: FormData) => Promise<void>
             <input name="unit_price" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0.00" className={field} />
           </label>
           <button className="mt-6 rounded bg-accent px-4 py-1.5 text-white hover:bg-accent-dark">Add</button>
+          <label className="col-span-2 flex flex-col gap-1 text-sm lg:col-span-3">
+            Comment <span className="text-xs text-muted">(prints under the line, e.g. what the service covers)</span>
+            <textarea name="comment" rows={comment.split("\n").length > 2 ? 4 : 2} value={comment} onChange={(e) => setComment(e.target.value)} className={field} />
+          </label>
+          <label className="col-span-2 flex flex-col gap-1 text-sm lg:col-span-3">
+            Mechanic note <span className="text-xs text-muted">(job card only, not printed)</span>
+            <textarea name="job_card_comment" rows={2} value={jcComment} onChange={(e) => setJcComment(e.target.value)} className={field} />
+          </label>
     </form>
   );
 }
@@ -196,6 +216,8 @@ function EditRow({ line, action, done }: { line: Line; action: (fd: FormData) =>
       </td>
       <td className="px-3 py-2">
         <input form={formId} name="description" required defaultValue={line.description ?? ""} aria-label="Description" className={field} />
+        <textarea form={formId} name="comment" rows={3} defaultValue={line.comment ?? ""} placeholder="Comment (prints under the line)" aria-label="Comment" className={`${field} mt-1 text-xs`} />
+        <textarea form={formId} name="job_card_comment" rows={2} defaultValue={line.job_card_comment ?? ""} placeholder="Mechanic note (not printed)" aria-label="Mechanic note" className={`${field} mt-1 text-xs`} />
         {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
       </td>
       <td className="px-3 py-2"><input form={formId} name="quantity" required defaultValue={Number(line.quantity)} inputMode="decimal" aria-label="Quantity" className={`${field} w-16 text-right`} /></td>

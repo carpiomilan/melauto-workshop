@@ -147,6 +147,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
             <JobLines
               lines={lines.map((l) => ({
                 id: l.id, item_code: l.item_code, line_type: l.line_type, description: l.description,
+                comment: l.comment, job_card_comment: l.job_card_comment,
                 quantity: Number(l.quantity), unit_price: Number(l.unit_price), line_amount: Number(l.line_amount),
                 line_subtotal: l.line_subtotal === null ? null : Number(l.line_subtotal),
                 line_gst: l.line_gst === null ? null : Number(l.line_gst),

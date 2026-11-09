@@ -4,7 +4,7 @@ import { requireStaff } from "@/lib/staff";
 import { customerName, money, vehicleName } from "@/lib/format";
 
 // description/price/type: a product's defaults, to prefill a job card line (still editable there).
-export type Option = { id: string; label: string; description?: string | null; price?: number | null; type?: string };
+export type Option = { id: string; label: string; description?: string | null; price?: number | null; type?: string; comment?: string | null; jobCardComment?: string | null };
 
 // PostgREST filter strings break on commas/brackets; keep search text to safe characters.
 const clean = (q: string) => q.replace(/[^\p{L}\p{N} '\-]/gu, " ").trim().slice(0, 40);
@@ -77,7 +77,7 @@ export async function searchProducts(query: string): Promise<Option[]> {
   const supabase = await staffClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id, item_code, description, retail_price, product_type")
+    .select("id, item_code, description, retail_price, product_type, comment, job_card_comment")
     .eq("active", true)
     .or(`item_code.ilike.%${q}%,description.ilike.%${q}%`)
     .order("item_code")
@@ -89,5 +89,7 @@ export async function searchProducts(query: string): Promise<Option[]> {
     description: p.description,
     price: p.retail_price === null ? null : Number(p.retail_price),
     type: p.product_type,
+    comment: p.comment,
+    jobCardComment: p.job_card_comment,
   }));
 }

@@ -100,6 +100,8 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
           <div className="text-xs font-bold uppercase text-muted">{open ? "Customer" : "Bill to"}</div>
           <div className="font-bold">{customerName(c) || "Cash sale"}</div>
           {custAddress.map((l) => <div key={l}>{l}</div>)}
+          {(c?.mobile || c?.phone) && <div>Ph {[c.mobile, c.phone].filter(Boolean).join(" · ")}</div>}
+          {c?.email && <div>{c.email}</div>}
           {c?.abn && <div>ABN {c.abn}</div>}
           {inv.customer_order_number && <div>Order no. {inv.customer_order_number}</div>}
         </div>
@@ -134,7 +136,10 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
         <tbody>
           {lines.map((l) => (
             <tr key={l.id} className="border-b border-gray-300 align-top">
-              <td className="py-1 pr-2">{l.item_code && <span className="text-muted">{l.item_code} </span>}{l.description}{isGstFree(l) && " *"}</td>
+              <td className="py-1 pr-2">
+                {l.item_code && <span className="text-muted">{l.item_code} </span>}{l.description}{isGstFree(l) && " *"}
+                {l.comment && <div className="mt-0.5 whitespace-pre-wrap text-xs italic">{l.comment}</div>}
+              </td>
               <td className="whitespace-nowrap py-1 pr-2 text-right">{Number(l.quantity)}</td>
               <td className="whitespace-nowrap py-1 pr-2 text-right">{money(l.unit_price)}</td>
               <td className="whitespace-nowrap py-1 text-right">{money(l.line_amount)}</td>
