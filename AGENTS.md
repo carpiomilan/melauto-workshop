@@ -264,7 +264,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Remind by SMS on service-due (2026-11-09, local, not deployed).** Not tested on a real iPhone by the agent.
+- **Remind by SMS on service-due LIVE (2026-11-09, `workshop-776tmxv2c`, upload checked clean).** Not tested on a real iPhone by the agent.
 - **Next service on the job card LIVE (2026-11-09, `workshop-beg4xgtew`, upload checked clean).**
 - **Lines grouped by type LIVE (2026-11-09, `workshop-f2r1tuneb`, upload checked clean).**
 - **Line comments + Bill-to phone/email LIVE (2026-11-09).** Migration `20261109090917_product_comments` pushed and the 2 product defaults loaded by the user (one terminal run); verified (SERVICE has its checklist, imported total unchanged). Deployed `workshop-nll26ubgf` (upload checked clean). Fresh imports get product comments from `import-ws.py`. Open for UAT: bank details and phone numbers on the user's WS sample invoice differ from `lib/business.ts` (landline + mobile 0430 851 238 vs 0403 590 048).
@@ -665,3 +665,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Next service form on the job card. Checked on fake data: quick fill gave 9/5/2027 and 210,400 + 10,000 km, saved to the vehicle, "Next service saved." shown.
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed next service on the job card (`workshop-beg4xgtew`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Remind by SMS links + phone card list on /vehicles?due=1. Checked at 375 px on fake data (template filled, no-mobile and opted-out handled).
+- 2026-11-09 · Claude Code / Opus 5.5 · Deployed Remind by SMS (`workshop-776tmxv2c`, upload checked clean).
