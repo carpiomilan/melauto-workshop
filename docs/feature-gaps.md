@@ -15,8 +15,10 @@ decided yet.
 | WS feature | Here |
 |---|---|
 | Dashboard, with today / past 7 days / month-to-date sales | `/dashboard` (sales tiles for advisors and admins) |
-| Booking diary (day, week) | `/diary`, drag to move and reassign, tablet drag |
-| Transaction Centre: jobs, quotes, bookings, invoices | `/jobs` tabs |
+| Booking diary (day, week, month) | `/diary`, drag to move and reassign, tablet drag |
+| Products and labour items: add, edit, deactivate | `/products` |
+| Transaction Centre: open jobs, quotes, bookings, invoices, credits, all | `/jobs` tabs |
+| Delete test documents before go-live | Developer mode (My account, admins) |
 | Job card: lines (product defaults editable per line, edit any open line), status, invoice and job card notes, odometer, last visits | `/jobs/{id}` |
 | New job card or quote without a booking (Invoice / Quote type), switch between them | Quick Add, `/jobs/new` |
 | Invoicing: finalise, numbering, GST, payments, deposits, void, void and copy, credit notes | `/jobs/{id}` |
@@ -33,8 +35,7 @@ decided yet.
 
 | WS feature | What's missing |
 |---|---|
-| Products | List only: no add, edit, prices or price levels from the app |
-| Booking diary | No month view |
+| Products | No price levels 2–4 (unused in WS), no stock levels |
 | Emailing invoices / quotes | Print → Save as PDF → attach by hand; no email from the app |
 | Invoice details | Bank details, payment terms / due date, warranty wording, logo (parked for UAT) |
 | Analytics / reports | Sales report only: no other business reports (e.g. takings by payment method, labour/parts split, mechanic productivity), no customer statements |
