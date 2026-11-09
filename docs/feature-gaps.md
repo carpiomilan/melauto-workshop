@@ -1,4 +1,4 @@
-# Workshop Software features vs this app (as of 2026-11-09)
+# Workshop Software features vs this app (updated 2026-11-09, end of day)
 
 Workshop Software (WS) has about 57 screens (`docs/ws-analysis.md` §3). The plan
 (`PLAN.md` §3) deliberately started with the four screens the counter uses every hour:
@@ -14,11 +14,13 @@ decided yet.
 
 | WS feature | Here |
 |---|---|
-| Dashboard | `/dashboard` |
+| Dashboard, with today / past 7 days / month-to-date sales | `/dashboard` (sales tiles for advisors and admins) |
 | Booking diary (day, week) | `/diary`, drag to move and reassign, tablet drag |
 | Transaction Centre: jobs, quotes, bookings, invoices | `/jobs` tabs |
-| Job card: lines, status, notes, odometer, last visits | `/jobs/{id}` |
-| Invoicing: finalise, numbering, GST, payments, deposits, void, credit notes, quote → job card | `/jobs/{id}` |
+| Job card: lines (product defaults editable per line, edit any open line), status, invoice and job card notes, odometer, last visits | `/jobs/{id}` |
+| New job card or quote without a booking (Invoice / Quote type), switch between them | Quick Add, `/jobs/new` |
+| Invoicing: finalise, numbering, GST, payments, deposits, void, void and copy, credit notes | `/jobs/{id}` |
+| Sales report (by customer, cost, profit, GP%) | `/reports/sales` (matches WS to the cent) |
 | Print / PDF: tax invoice, adjustment note, estimate (open job card), quote | `/invoices/{id}/print` |
 | Customers, vehicles, rego history, change owner, duplicate checks | `/customers`, `/vehicles` |
 | Search: rego, old rego, VIN, name, phone, email, number | header search |
@@ -35,7 +37,8 @@ decided yet.
 | Booking diary | No month view |
 | Emailing invoices / quotes | Print → Save as PDF → attach by hand; no email from the app |
 | Invoice details | Bank details, payment terms / due date, warranty wording, logo (parked for UAT) |
-| Analytics / reports | Dashboard counts only: no business reports, no customer statements |
+| Analytics / reports | Sales report only: no other business reports (e.g. takings by payment method, labour/parts split, mechanic productivity), no customer statements |
+| Payments | Recorded and tracked; WS payment history not imported (balances are) |
 
 ## Not built
 
