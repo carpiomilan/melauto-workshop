@@ -5,9 +5,9 @@ import { requireStaff } from "@/lib/staff";
 import { devModeUntil } from "@/lib/dev-mode";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
-import { addLine, convertQuote, convertToQuote, copyToNewJob, deleteTestDocument, setNextService, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
+import { addLine, convertQuote, convertToQuote, copyToNewJob, deleteTestDocument, emailDocument, setNextService, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
 import { PAYMENT_METHODS, STATUS_BADGE, STATUS_LABEL } from "../statuses";
-import { DeleteTestForm, FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
+import { DeleteTestForm, EmailForm, FinaliseForm, PaymentForm, VoidForm } from "./invoice-forms";
 import { JobLines } from "./job-lines";
 import { JobDetailsForm } from "./job-details-form";
 import { NextServiceForm } from "./next-service-form";
@@ -367,6 +367,12 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
               </ul>
             )}
           </section>
+          {(staff?.role === "admin" || staff?.role === "advisor") && !job.voided && (locked || !isCredit) && (
+            <section className={panel}>
+              <h2 className={head}>Email to customer</h2>
+              <EmailForm action={emailDocument.bind(null, id)} email={c?.email ?? ""} what={docName} />
+            </section>
+          )}
           {canDeleteTest && (
             <section className={panel}>
               <h2 className={`${head} border-t-red-700`}>Delete (test data) · developer mode</h2>

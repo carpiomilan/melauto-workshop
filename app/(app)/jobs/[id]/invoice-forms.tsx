@@ -125,3 +125,23 @@ export function DeleteTestForm({ action, what }: { action: Action; what: string 
     </form>
   );
 }
+
+/** Email the document as a PDF; the customer's email is filled in, and can be changed. */
+export function EmailForm({ action, email, what }: { action: Action; email: string; what: string }) {
+  const [state, formAction] = useActionState(action, initialFormState);
+  const v = state.values ?? {};
+  return (
+    <form key={state.n} action={formAction} className="grid gap-2 p-4 text-sm">
+      <Message state={state} />
+      <label className="flex flex-col gap-1">To
+        <input name="to" type="email" required defaultValue={v.to ?? email} placeholder="customer@example.com" className={field} />
+      </label>
+      <label className="flex flex-col gap-1">Message <span className="text-xs text-muted">(optional, added to the email)</span>
+        <textarea name="message" rows={2} defaultValue={v.message} className={field} />
+      </label>
+      <div>
+        <SubmitButton pendingText="Sending…" className="rounded bg-accent px-3 py-1.5 font-bold text-white hover:bg-accent-dark">Email {what} (PDF)</SubmitButton>
+      </div>
+    </form>
+  );
+}

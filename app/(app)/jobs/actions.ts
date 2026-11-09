@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { cookies, headers } from "next/headers";
 import { devModeUntil } from "@/lib/dev-mode";
+import { pdfOfPage } from "@/lib/pdf";
+import { sendEmail } from "@/lib/email";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { DATE, UUID } from "@/lib/format";
@@ -477,4 +480,66 @@ export async function setNextService(jobId: string, vehicleId: string, prev: For
   revalidatePath(`/jobs/${jobId}`);
   revalidatePath(`/vehicles/${vehicleId}`);
   return { n: prev.n + 1, ok: "Next service saved." };
+}
+
+/**
+ * Emails the invoice / credit note / quote / estimate to the customer as a PDF of its print
+ * page (advisors and admins). From "<business> <invoices@mail.melautocare.com.au>", replies
+ * go to the branch's email.
+ */
+export async function emailDocument(id: string, prev: FormState, formData: FormData): Promise<FormState> {
+  if (!UUID.test(id)) throw new Error("Bad document");
+  const { supabase, staff } = await requireStaff();
+  if (staff?.role !== "admin" && staff?.role !== "advisor") return failed(prev, formData, "Only advisors and admins can email documents.");
+  const to = String(formData.get("to") ?? "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return failed(prev, formData, "Enter the customer's email address.");
+  const note = text(formData, "message")?.slice(0, 2000) ?? null;
+
+  const { data: d, error } = await supabase
+    .from("invoices")
+    .select("doc_type, invoice_number, job_card_number, finalised_at, voided, total, balance_due, customers(first_name, company_name), vehicles(rego), locations(business_name, phone, email)")
+    .eq("id", id)
+    .single();
+  if (error) return failed(prev, formData, "Couldn't find it. Reload the page.");
+  if (d.voided) return failed(prev, formData, "A voided document can't be emailed.");
+  const open = !d.finalised_at;
+  const kind = d.doc_type === "quote" ? "Quote" : d.doc_type === "credit_note" ? "Adjustment note" : open ? "Estimate" : "Tax invoice";
+  const number = (open ? d.job_card_number : d.invoice_number) ?? "";
+  const biz = d.locations!;
+
+  let pdf: Buffer;
+  try {
+    const h = await headers();
+    const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+    pdf = await pdfOfPage(`${origin}/invoices/${id}/print`, (await cookies()).getAll());
+  } catch (e) {
+    console.error("PDF", e);
+    return failed(prev, formData, "Couldn't make the PDF. Try again, or print it and attach it yourself.");
+  }
+
+  const raw = d.customers?.first_name?.trim().split(/\s+/)[0];
+  const first = raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : d.customers?.company_name ?? "";
+  const dollars = (n: number) => `$${Number(n).toFixed(2)}`;
+  const body = [
+    `Hi${first ? ` ${first}` : ""},`,
+    "",
+    `Please find attached your ${kind.toLowerCase()} ${number}${d.vehicles?.rego ? ` for ${d.vehicles.rego}` : ""}.`,
+    ...(!open && d.doc_type === "invoice"
+      ? [`Total ${dollars(d.total)}${Number(d.balance_due) > 0 ? `, balance due ${dollars(d.balance_due)}` : ", paid in full"}.`]
+      : []),
+    ...(note ? ["", note] : []),
+    "",
+    "Thanks,",
+    biz.business_name,
+    ...(biz.phone ? [biz.phone] : []),
+  ].join("\n");
+  try {
+    await sendEmail({
+      fromName: biz.business_name, to, replyTo: biz.email, subject: `${kind} ${number} from ${biz.business_name}`, text: body,
+      attachment: { filename: `${kind} ${number} - ${biz.business_name}.pdf`, content: pdf },
+    });
+  } catch (e) {
+    return failed(prev, formData, e instanceof Error ? e.message : "Email not sent. Try again.");
+  }
+  return { n: prev.n + 1, ok: `Sent to ${to}.` };
 }
