@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NewMenu } from "../../new-menu";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
@@ -46,6 +47,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               <span className="text-lg">{customerName(cust)}</span>
               {cust.cash_or_account === "account" && <span className="rounded bg-amber-100 px-2 text-sm font-normal">Account customer</span>}
               {owing > 0 && <span className="rounded bg-red-100 px-2 text-sm font-normal text-red-800">Owing {money(owing)}</span>}
+              <div className="ml-auto"><NewMenu customerId={id} /></div>
             </div>
             {added && <p role="status" className="mx-4 mt-3 rounded border border-teal-300 bg-teal-50 p-2 text-sm">Customer added. Add their vehicle below.</p>}
             <CustomerForm
@@ -111,7 +113,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                   <li key={v.id} className="flex items-center gap-2 border-b border-line px-4 py-2 last:border-b-0">
                     <Link href={`/vehicles/${v.id}`} className="font-bold text-accent hover:underline">{v.rego ?? "No rego"}</Link>
                     <span className="flex-1 truncate">{[v.year, v.make, v.model].filter(Boolean).join(" ")}</span>
-                    <Link href={`/bookings/new?vehicle=${v.id}`} className="text-accent hover:underline">Book</Link>
+                    <NewMenu vehicleId={v.id} small />
                   </li>
                 ))}
               </ul>

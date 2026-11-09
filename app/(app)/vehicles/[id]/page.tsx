@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NewMenu } from "../../new-menu";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
 import { customerName, money, UUID } from "@/lib/format";
@@ -50,7 +51,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
             <div className={`${head} flex flex-wrap items-center gap-3`}>
               <span className="text-lg">{car.rego ?? "No rego"}</span>
               <span className="font-normal">{[car.year, car.make, car.model].filter(Boolean).join(" ")}</span>
-              <Link href={`/bookings/new?vehicle=${id}`} className="ml-auto rounded bg-accent px-3 py-1 text-sm font-normal text-white hover:bg-accent-dark">+ New booking</Link>
+              <div className="ml-auto"><NewMenu vehicleId={id} /></div>
             </div>
             <VehicleForm
               key={car.updated_at}
