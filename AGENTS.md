@@ -262,7 +262,7 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
-- **Lines grouped by type (2026-11-09, local, not deployed).** No migration.
+- **Lines grouped by type LIVE (2026-11-09, `workshop-f2r1tuneb`, upload checked clean).**
 - **Line comments + Bill-to phone/email LIVE (2026-11-09).** Migration `20261109090917_product_comments` pushed and the 2 product defaults loaded by the user (one terminal run); verified (SERVICE has its checklist, imported total unchanged). Deployed `workshop-nll26ubgf` (upload checked clean). Fresh imports get product comments from `import-ws.py`. Open for UAT: bank details and phone numbers on the user's WS sample invoice differ from `lib/business.ts` (landline + mobile 0430 851 238 vs 0403 590 048).
 - **Weak-password message fix LIVE (2026-11-09, `workshop-nimuk5paq`, upload checked clean).** Adding staff failed on live with "Couldn't create the login": Supabase leaked-password protection returned 422 "Password is known to be weak" (3 attempts in the logs). Add staff / reset password / change own password now say so.
 - **Transaction Centre All + Credits tabs LIVE (2026-11-09, `workshop-ct65t3n2y`, upload checked clean).** All = every document (open first, then newest by date and number), 100 per page with Newer/Older.
@@ -657,3 +657,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Line comments: checked locally (product with a 3-line comment picked → comment and mechanic note prefilled → saved → shown on the job card → italic on the printed estimate, mechanic note not printed). · `supabase migration new` reads stdin when not a TTY: run it with `< /dev/null` or it hangs.
 - 2026-11-09 · Claude Code / Opus 5.5 · Pushed product comments + loaded defaults (user, one password), deployed line comments (`workshop-nll26ubgf`).
 - 2026-11-09 · Claude Code / Opus 5.5 · Grouped lines by type with section totals on job card and printouts. Checked on fake data (Labour $154 + Parts $44 sections, printout with Item/GST columns, no sideways scroll at 375 px).
+- 2026-11-09 · Claude Code / Opus 5.5 · Deployed grouped lines (`workshop-f2r1tuneb`, upload checked clean).
