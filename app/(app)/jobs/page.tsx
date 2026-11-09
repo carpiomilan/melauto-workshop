@@ -9,16 +9,30 @@ const TABS = [
   ["quotes", "Quotes"],
   ["bookings", "Bookings"],
   ["invoices", "Invoices"],
+  ["credits", "Credits"],
+  ["all", "All"],
 ] as const;
+const PAGE = 100;
 
 type Tab = (typeof TABS)[number][0];
 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const { supabase } = await requireStaff();
-  const { tab: rawTab } = await searchParams;
+  const { tab: rawTab, page: rawPage } = await searchParams;
   const tab: Tab = TABS.some(([t]) => t === rawTab) ? (rawTab as Tab) : "jobs";
+  const page = Math.max(1, Math.min(1000, Number(rawPage) || 1));
 
-  const [jobsRes, quotesRes, bookingsRes, invoicesRes] = await Promise.all([
+  // All and Credits: every document of that kind, open ones first, then newest by date and number.
+  let docsQuery = supabase
+    .from("invoices")
+    .select("id, doc_type, invoice_number, job_card_number, job_status, post_date, created_at, total, balance_due, finalised_at, voided, customer_id, vehicle_id, customers(first_name, last_name, company_name), vehicles(rego, make, model)")
+    .order("post_date", { ascending: false, nullsFirst: true })
+    .order("invoice_number", { ascending: false, nullsFirst: true })
+    .order("job_card_number", { ascending: false })
+    .range((page - 1) * PAGE, page * PAGE); // one extra row tells us there's a next page
+  if (tab === "credits") docsQuery = docsQuery.eq("doc_type", "credit_note");
+
+  const [jobsRes, quotesRes, bookingsRes, invoicesRes, docsRes] = await Promise.all([
     tab === "jobs"
       ? supabase
           .from("invoices")
@@ -55,9 +69,12 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
           .order("post_date", { ascending: false })
           .limit(100)
       : Promise.resolve({ data: [], error: null }),
+    tab === "all" || tab === "credits" ? docsQuery : Promise.resolve({ data: [], error: null }),
   ]);
 
-  for (const r of [jobsRes, quotesRes, bookingsRes, invoicesRes]) if (r.error) throw r.error;
+  for (const r of [jobsRes, quotesRes, bookingsRes, invoicesRes, docsRes]) if (r.error) throw r.error;
+  const docs = docsRes.data!.slice(0, PAGE);
+  const hasNext = docsRes.data!.length > PAGE;
 
   const ddmmyyyy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "");
   const btn = "border border-line px-3 py-1";
@@ -254,6 +271,77 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
               </tbody>
             </table>
           </div>
+        )
+      )}
+      {(tab === "all" || tab === "credits") && (
+        docs.length === 0 ? (
+          <p className="p-4 text-sm text-muted">{tab === "credits" ? "No credit notes." : "Nothing yet."}</p>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-line text-muted">
+                  <tr>
+                    <th className="px-4 py-2">Number</th>
+                    <th className="px-4 py-2">Type</th>
+                    <th className="px-4 py-2">Date</th>
+                    <th className="px-4 py-2">Customer</th>
+                    <th className="px-4 py-2">Vehicle</th>
+                    <th className="px-4 py-2 text-right">Total</th>
+                    <th className="px-4 py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {docs.map((d) => {
+                    const open = !d.finalised_at;
+                    const type = d.doc_type === "credit_note" ? (open ? "Credit (draft)" : "Credit") : d.doc_type === "quote" ? "Quote" : open ? "Job card" : "Invoice";
+                    const owing = !open && !d.voided && Number(d.balance_due) > 0;
+                    return (
+                      <tr key={d.id} className="border-b border-line last:border-b-0 hover:bg-canvas">
+                        <td className="whitespace-nowrap px-4 py-2">
+                          <Link href={`/jobs/${d.id}`} className="font-bold text-accent hover:underline">{(open ? d.job_card_number : d.invoice_number) ?? "—"}</Link>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2">
+                          {type}
+                          {d.voided && <span className="ml-2 rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800">Voided</span>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2">{ddmmyyyy(d.post_date ?? dateOf(d.created_at))}</td>
+                        <td className="px-4 py-2">
+                          {d.customer_id && d.customers ? (
+                            <Link href={`/customers/${d.customer_id}`} className="text-accent hover:underline">{customerName(d.customers)}</Link>
+                          ) : "—"}
+                        </td>
+                        <td className="px-4 py-2">
+                          {d.vehicle_id && d.vehicles ? (
+                            <Link href={`/vehicles/${d.vehicle_id}`} className="text-accent hover:underline">{vehicleName(d.vehicles)}</Link>
+                          ) : "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2 text-right">{open ? "—" : money(d.total)}</td>
+                        <td className="whitespace-nowrap px-4 py-2">
+                          {d.voided ? <span className="text-xs text-muted">—</span>
+                            : open ? (
+                              <span className={`inline-block rounded px-2 py-0.5 text-xs ${STATUS_BADGE[d.job_status] ?? "bg-canvas"}`}>{STATUS_LABEL[d.job_status] ?? d.job_status}</span>
+                            ) : owing ? (
+                              <span className={`text-xs font-bold ${d.doc_type === "credit_note" ? "text-amber-700" : "text-red-700"}`}>
+                                {d.doc_type === "credit_note" ? "Refund due" : "Owing"} {money(d.balance_due)}
+                              </span>
+                            ) : d.doc_type === "credit_note" ? <span className="text-xs text-muted">Settled</span>
+                            : <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs text-emerald-800">Paid</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {(page > 1 || hasNext) && (
+              <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-sm">
+                {page > 1 && <Link href={`/jobs?tab=${tab}&page=${page - 1}`} className="text-accent hover:underline">‹ Newer</Link>}
+                <span className="text-muted">Page {page}</span>
+                {hasNext && <Link href={`/jobs?tab=${tab}&page=${page + 1}`} className="text-accent hover:underline">Older ›</Link>}
+              </div>
+            )}
+          </>
         )
       )}
     </section>
