@@ -6,6 +6,8 @@ import { logout } from "../login/actions";
 import { SubmitButton } from "../submit-button";
 import { xeroConfigured } from "@/lib/xero";
 import { devModeUntil } from "@/lib/dev-mode";
+import { myBranches } from "@/lib/branch";
+import { BranchSwitcher } from "./branch-switcher";
 import { NavLink } from "./nav-link";
 import { PageSkeleton } from "./page-skeleton";
 import { QuickAddMenu } from "./quick-add-menu";
@@ -128,8 +130,12 @@ async function WhoAmI() {
   const { staff } = await requireStaff();
   if (!staff) return null;
   const dev = staff.role === "admin" && (await devModeUntil()) !== null;
+  const { branches, current } = await myBranches();
   return (
     <>
+      {current && (branches.length > 1
+        ? <BranchSwitcher branches={branches.map((b) => ({ id: b.id, name: b.name }))} current={current.id} />
+        : <span className="rounded bg-canvas px-2 py-0.5 text-xs font-bold">{current.name}</span>)}
       {dev && <Link href="/account" className="rounded bg-red-700 px-2 py-0.5 text-xs font-bold text-white">Developer mode</Link>}
       <Link href="/account" className="hover:text-ink hover:underline" title="My account">
         {staff.full_name} <span className="capitalize">({staff.role})</span>
@@ -140,7 +146,14 @@ async function WhoAmI() {
 
 async function StaffGate({ children }: { children: React.ReactNode }) {
   const { staff } = await requireStaff();
-  if (staff) return children;
+  if (staff && (await myBranches()).current) return children;
+  if (staff) {
+    return (
+      <p className="rounded border border-line bg-panel p-6">
+        Your login isn&apos;t linked to a branch yet. Ask the developers to give you access.
+      </p>
+    );
+  }
   return (
     <p className="rounded border border-line bg-panel p-6">
       This account isn&apos;t set up as staff yet. Ask an admin to add you.

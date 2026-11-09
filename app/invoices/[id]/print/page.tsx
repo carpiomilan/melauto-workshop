@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { BUSINESS } from "@/lib/business";
 import { customerName, money, UUID } from "@/lib/format";
 import { requireStaff } from "@/lib/staff";
 import { todayISO } from "@/lib/time";
@@ -29,7 +28,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
 
   const { data: inv, error } = await supabase
     .from("invoices")
-    .select("*, customers(*), vehicles(rego, make, model, year, vin, next_service, next_service_km), invoice_lines(*)")
+    .select("*, customers(*), vehicles(rego, make, model, year, vin, next_service, next_service_km), invoice_lines(*), locations(business_name, abn, address, phone, email, website, payment_note)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -54,6 +53,9 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
     : await supabase.from("invoices").select("invoice_number, post_date, credit_applied").eq("credit_note_for_id", id).not("finalised_at", "is", null);
   if (relatedError) throw relatedError;
   const credited = isCredit ? Number(inv.credit_applied) : related.reduce((s, r) => s + Number(r.credit_applied), 0);
+  // The branch's own details (each branch has its own ABN); set by the developers in public.locations.
+  const b = inv.locations!;
+  const BUSINESS = { name: b.business_name, abn: b.abn, address: b.address, phone: b.phone, email: b.email, website: b.website, paymentNote: b.payment_note };
   const missing = (["abn", "address", "phone"] as const).filter((k) => !BUSINESS[k]);
   const paid = Number(inv.total) - Number(inv.balance_due) - credited;
   // ATO: when taxable and GST-free items are mixed, the invoice must show which are which.
@@ -72,7 +74,7 @@ async function Invoice({ params }: { params: Promise<{ id: string }> }) {
         <span className="text-muted">Use “Save as PDF” in the print dialog to email it.</span>
         {missing.length > 0 && (
           <p role="alert" className="w-full rounded border border-amber-300 bg-amber-50 p-2">
-            Missing business {missing.join(", ")} (in <code>lib/business.ts</code>). A tax invoice must show the ABN.
+            Missing business {missing.join(", ")} (the developers set it for this branch). A tax invoice must show the ABN.
           </p>
         )}
       </div>

@@ -85,8 +85,12 @@ async function findDocument(credit: boolean, number: string): Promise<Json | nul
 
 type Db = ReturnType<typeof createAdminClient>;
 
-async function loadSettings(db: Db): Promise<XeroSettings> {
-  const { data, error } = await db.from("xero_settings").select("key, value");
+// ponytail: one Xero connection (env XERO_CLIENT_ID/SECRET) for one branch. Each branch has
+// its own Xero org; when a second branch connects, give credentials per branch code and loop.
+const XERO_BRANCH = "truganina";
+
+async function loadSettings(db: Db, loc: string): Promise<XeroSettings> {
+  const { data, error } = await db.from("xero_settings").select("key, value").eq("location_id", loc);
   if (error) throw error;
   return Object.fromEntries(data.map((r) => [r.key, r.value]));
 }
@@ -263,7 +267,9 @@ type PaymentRow = {
 export async function syncXero(): Promise<string> {
   if (!xeroConfigured()) return "Xero isn't connected.";
   const db = createAdminClient();
-  const s = await loadSettings(db);
+  const { data: branch, error: be } = await db.from("locations").select("id").eq("code", XERO_BRANCH).single();
+  if (be) throw be;
+  const s = await loadSettings(db, branch.id);
   const cutover = s["cutover_date"]?.trim();
   if (!cutover || !/^\d{4}-\d{2}-\d{2}$/.test(cutover)) return "Nothing sent: the cutover date isn't set.";
 
@@ -277,6 +283,7 @@ export async function syncXero(): Promise<string> {
   const { data: docs, error } = await db
     .from("invoices")
     .select("id, doc_type")
+    .eq("location_id", branch.id)
     .eq("needs_xero_sync", true)
     .eq("voided", false)
     .is("imported_id", null)
@@ -297,6 +304,7 @@ export async function syncXero(): Promise<string> {
     .is("imported_id", null)
     .gte("paid_on", cutover)
     .not("invoices.finalised_at", "is", null) // deposits wait until their job card is invoiced
+    .eq("invoices.location_id", branch.id)
     .or("xero_sync_status.is.null,xero_sync_status.eq.failed")
     .order("created_at")
     .limit(200);

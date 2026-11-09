@@ -248,6 +248,9 @@ that in §6 so the next Claude session reviews the diff.
 | 2026-11-09 | Lines are grouped by type (Labour, Parts, Consumables, Accessories, Tyres, Sublet, Freight, then Other) with a total per section, on the job card and the printed invoice/quote/estimate; the printout also gets Item and GST columns (`groupLines()` in `jobs/statuses.ts`). Display only: stored lines and totals unchanged | Matches WS's printout (user's sample) |
 | 2026-11-09 | Next service (date and/or km) is set from the job card's Vehicle panel, on open job cards and finalised invoices (not voided), with a "+6 months / +10,000 km" quick fill from today and the job's odometer. It stays on the vehicle (as before), so the printout shows the vehicle's current next service | WS sets it on the job card (user report); it was only editable on the vehicle page |
 | 2026-11-09 | Service-due "Remind by SMS" = an `sms:` link (`sms:<mobile>?&body=…`) that opens the phone's Messages app with the user's template filled in (first name title-cased, rego, due date); nothing is sent by the app and no SMS provider is involved. Mobiles only, never for opted-out customers. On phones the due list is a card list with SMS / Call / Book | User's dad sends reminders from his iPhone; zero cost and no provider needed |
+| 2026-11-10 | Branches: one app + one database for all Mel branches. `public.locations` (per-branch business details incl. own ABN, payment note, number prefix/start, sort order) and `public.staff_locations` (developer-only: no app role can write it). Every business table has `location_id` (default `private.current_location()`) plus a RESTRICTIVE "current branch only" policy; child tables follow their parent. Current branch = `x-location` header from the switcher cookie if the login has it, else its first branch; postgres sessions use `app.location`. Per-branch uniques (item codes, invoice numbers, VINs, WS ids, Xero ids); `private.same_branch()` (security definer) blocks cross-branch links; numbering per branch | The North: totally fresh, own ABN and Xero, own number series (user, 2026-11-10). Features stay shared because it's the same app |
+| 2026-11-10 | New staff added by an admin get the admin's current branch (`public.grant_current_branch`, only for logins with no branch yet); every other branch-access change is done by the developers in SQL | User's rule: developers decide which logins see which branch |
+| 2026-11-10 | Xero sync stays single-branch (Truganina) until per-branch credentials exist | Each branch has its own Xero org |
 
 ### 4b. Ruled out (so nobody re-suggests them)
 | Idea | Why not |
@@ -264,6 +267,8 @@ that in §6 so the next Claude session reviews the diff.
 ## 5. Status
 
 ### Now
+- **Branches built (2026-11-10), NOT pushed or deployed.** Migration `20261110000000_branches` (Truganina = `b1a00000-…-001`, all existing data and staff; The North = `…-002`, empty, details blank). 155 pgTAP checks incl. 16 branch-isolation checks; real import into Truganina exact; switcher tested locally. **Order on live: push the migration FIRST** (the app reads `locations`), then deploy. **Waiting on the user:** The North's export (to set its `number_prefix`/`number_start` and import its history with `scripts/import-ws.py exports/north/ north`), its ABN/address/phone/email/payment note, and which logins get The North.
+- **Developer SQL for branch access** (run with the DB password, e.g. Supabase SQL editor): `insert into public.staff_locations (staff_id, location_id) select s.id, l.id from public.staff s join auth.users u on u.id = s.id, public.locations l where lower(u.email) = lower('<email>') and l.code = 'north';` (remove: `delete from public.staff_locations where …`). Branch details: `update public.locations set abn = '…', address = '…', phone = '…', email = '…', payment_note = '…' where code = 'north';`
 - **Remind by SMS on service-due LIVE (2026-11-09, `workshop-776tmxv2c`, upload checked clean).** Not tested on a real iPhone by the agent.
 - **Next service on the job card LIVE (2026-11-09, `workshop-beg4xgtew`, upload checked clean).**
 - **Lines grouped by type LIVE (2026-11-09, `workshop-f2r1tuneb`, upload checked clean).**
@@ -362,10 +367,9 @@ that in §6 so the next Claude session reviews the diff.
   has no IPv6. Not `supabase link`: the CLI is logged in to the user's personal Supabase
   account, which can't see this org. Verify afterwards with the MCP (`list_migrations`).
   Repeated wrong passwords get the IP temporarily banned, so stop after one failure.
-- **Adding staff:** dashboard → Authentication → Users → Add user (auto-confirm), then
-  `insert into public.staff (id, full_name, role) select id, '<name>', '<role>' from
-  auth.users where lower(email) = lower('<email>') returning full_name, role;`. One
-  login per person, never shared. No staff-management screen yet.
+- **Adding staff:** admins use `/staff` (the new login gets the admin's current branch). By
+  SQL: create the auth user, insert `public.staff`, then a `public.staff_locations` row (see
+  "Developer SQL for branch access"). One login per person, never shared.
 - Local dev: `supabase start -x imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor`
   then the `dev-local-supabase` config in `.claude/launch.json` (port 3001, reads local
   keys from `supabase status`). Local test users are created by hand via the auth admin
@@ -666,3 +670,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed next service on the job card (`workshop-beg4xgtew`, upload checked clean).
 - 2026-11-09 · Claude Code / Opus 5.5 · Remind by SMS links + phone card list on /vehicles?due=1. Checked at 375 px on fake data (template filled, no-mobile and opted-out handled).
 - 2026-11-09 · Claude Code / Opus 5.5 · Deployed Remind by SMS (`workshop-776tmxv2c`, upload checked clean).
+- 2026-11-10 · Claude Code / Opus 5.5 · Branches (locations) built and proven locally. Tests caught two real holes before they shipped: inside a security-definer function `current_user` is the owner, so branch detection now keys on `auth.uid()`; and the cross-branch link check had to be security definer or RLS hid the other branch's row. · `supabase migration new … < /dev/null`. pgTAP files set `app.location` and give test staff Truganina; seed sets `app.location`. `lib/business.ts` removed: print/report read `public.locations`. Local test staff script grants Truganina (+ The North for the admin).

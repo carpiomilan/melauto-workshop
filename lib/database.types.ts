@@ -43,6 +43,7 @@ export type Database = {
           id: string
           imported_id: string | null
           invoice_id: string | null
+          location_id: string
           notes: string | null
           staff_id: string | null
           starts_at: string
@@ -58,6 +59,7 @@ export type Database = {
           id?: string
           imported_id?: string | null
           invoice_id?: string | null
+          location_id?: string
           notes?: string | null
           staff_id?: string | null
           starts_at: string
@@ -73,6 +75,7 @@ export type Database = {
           id?: string
           imported_id?: string | null
           invoice_id?: string | null
+          location_id?: string
           notes?: string | null
           staff_id?: string | null
           starts_at?: string
@@ -93,6 +96,13 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
           {
@@ -171,6 +181,7 @@ export type Database = {
           id: string
           imported_id: string | null
           last_name: string | null
+          location_id: string
           mobile: string | null
           mobile_digits: string | null
           notes: string | null
@@ -209,6 +220,7 @@ export type Database = {
           id?: string
           imported_id?: string | null
           last_name?: string | null
+          location_id?: string
           mobile?: string | null
           mobile_digits?: string | null
           notes?: string | null
@@ -247,6 +259,7 @@ export type Database = {
           id?: string
           imported_id?: string | null
           last_name?: string | null
+          location_id?: string
           mobile?: string | null
           mobile_digits?: string | null
           notes?: string | null
@@ -270,7 +283,15 @@ export type Database = {
           xero_contact_id?: string | null
           xero_sync_status?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "customers_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoice_lines: {
         Row: {
@@ -382,6 +403,7 @@ export type Database = {
           job_card_notes: string | null
           job_card_number: string | null
           job_status: string
+          location_id: string
           needs_xero_sync: boolean
           notes: string | null
           odometer: number | null
@@ -422,6 +444,7 @@ export type Database = {
           job_card_notes?: string | null
           job_card_number?: string | null
           job_status?: string
+          location_id?: string
           needs_xero_sync?: boolean
           notes?: string | null
           odometer?: number | null
@@ -462,6 +485,7 @@ export type Database = {
           job_card_notes?: string | null
           job_card_number?: string | null
           job_status?: string
+          location_id?: string
           needs_xero_sync?: boolean
           notes?: string | null
           odometer?: number | null
@@ -503,6 +527,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "invoices_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "invoices_vehicle_id_fkey"
             columns: ["vehicle_id"]
             isOneToOne: false
@@ -517,6 +548,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      locations: {
+        Row: {
+          abn: string | null
+          address: string | null
+          business_name: string
+          code: string
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          number_prefix: string
+          number_start: number
+          payment_note: string | null
+          phone: string | null
+          sort_order: number
+          website: string | null
+        }
+        Insert: {
+          abn?: string | null
+          address?: string | null
+          business_name?: string
+          code: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          number_prefix?: string
+          number_start?: number
+          payment_note?: string | null
+          phone?: string | null
+          sort_order?: number
+          website?: string | null
+        }
+        Update: {
+          abn?: string | null
+          address?: string | null
+          business_name?: string
+          code?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          number_prefix?: string
+          number_start?: number
+          payment_note?: string | null
+          phone?: string | null
+          sort_order?: number
+          website?: string | null
+        }
+        Relationships: []
       }
       payments: {
         Row: {
@@ -594,6 +676,7 @@ export type Database = {
           item_code: string
           job_card_comment: string | null
           location: string | null
+          location_id: string
           price2: number | null
           price3: number | null
           price4: number | null
@@ -617,6 +700,7 @@ export type Database = {
           item_code: string
           job_card_comment?: string | null
           location?: string | null
+          location_id?: string
           price2?: number | null
           price3?: number | null
           price4?: number | null
@@ -640,6 +724,7 @@ export type Database = {
           item_code?: string
           job_card_comment?: string | null
           location?: string | null
+          location_id?: string
           price2?: number | null
           price3?: number | null
           price4?: number | null
@@ -648,7 +733,15 @@ export type Database = {
           retail_price?: number | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       staff: {
         Row: {
@@ -673,6 +766,36 @@ export type Database = {
           role?: string
         }
         Relationships: []
+      }
+      staff_locations: {
+        Row: {
+          location_id: string
+          staff_id: string
+        }
+        Insert: {
+          location_id: string
+          staff_id: string
+        }
+        Update: {
+          location_id?: string
+          staff_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_locations_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_locations_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vehicle_rego_history: {
         Row: {
@@ -728,6 +851,7 @@ export type Database = {
           last_in_date: string | null
           last_service: string | null
           litres: number | null
+          location_id: string
           make: string | null
           model: string | null
           model_code: string | null
@@ -766,6 +890,7 @@ export type Database = {
           last_in_date?: string | null
           last_service?: string | null
           litres?: number | null
+          location_id?: string
           make?: string | null
           model?: string | null
           model_code?: string | null
@@ -804,6 +929,7 @@ export type Database = {
           last_in_date?: string | null
           last_service?: string | null
           litres?: number | null
+          location_id?: string
           make?: string | null
           model?: string | null
           model_code?: string | null
@@ -832,25 +958,43 @@ export type Database = {
             referencedRelation: "customers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "vehicles_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       xero_settings: {
         Row: {
           key: string
+          location_id: string
           note: string | null
           value: string
         }
         Insert: {
           key: string
+          location_id?: string
           note?: string | null
           value: string
         }
         Update: {
           key?: string
+          location_id?: string
           note?: string | null
           value?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "xero_settings_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -858,6 +1002,7 @@ export type Database = {
     }
     Functions: {
       delete_test_document: { Args: { doc: string }; Returns: undefined }
+      grant_current_branch: { Args: { new_staff: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

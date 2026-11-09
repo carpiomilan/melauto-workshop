@@ -3,6 +3,9 @@
 -- Runs on `supabase db reset`. Staff/mechanics aren't seeded (they need auth users),
 -- so bookings start unassigned.
 
+-- Everything here belongs to the Truganina branch (…20261110000000_branches).
+select set_config('app.location', 'b1a00000-0000-4000-8000-000000000001', false);
+
 insert into public.customers (id, customer_type, first_name, last_name, company_name, phone, mobile, email,
                               address1, suburb, state, postcode, preferred_contact, cash_or_account, notes)
 values

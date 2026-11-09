@@ -38,8 +38,11 @@ export async function createStaff(prev: FormState, formData: FormData): Promise<
   }
   // Staff row through the admin's own session, so RLS (admins only) still applies.
   const { error: staffError } = await supabase.from("staff").insert({ id: created.user.id, full_name: fullName, role: r });
-  if (staffError) {
-    await admin.auth.admin.deleteUser(created.user.id); // don't leave a login with no staff row
+  // They get the branch this admin is working in; other branch access is set by the developers.
+  const { error: branchError } = staffError ? { error: null } : await supabase.rpc("grant_current_branch", { new_staff: created.user.id });
+  if (staffError || branchError) {
+    if (!staffError) await admin.from("staff").delete().eq("id", created.user.id); // no branch, so only the secret key can see it
+    await admin.auth.admin.deleteUser(created.user.id); // don't leave a login with no staff row or branch
     return failed(prev, formData, "Couldn't add them as staff. Try again.");
   }
   revalidatePath("/staff");

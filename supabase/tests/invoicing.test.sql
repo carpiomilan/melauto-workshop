@@ -1,6 +1,8 @@
 -- B4b invoicing: numbering, finalising and payments (migration …091804_invoicing).
 -- Runs against the seeded local DB (supabase db reset). Run: supabase test db
 begin;
+-- Branches (…20261110000000): postgres-side inserts go to Truganina.
+select set_config('app.location', 'b1a00000-0000-4000-8000-000000000001', true);
 create extension if not exists pgtap with schema extensions;
 select plan(24);
 
@@ -12,6 +14,8 @@ insert into public.staff (id, full_name, role) values
   ('00000000-0000-0000-0000-0000000000b1', 'Test Inv Admin', 'admin'),
   ('00000000-0000-0000-0000-0000000000b2', 'Test Inv Advisor', 'advisor'),
   ('00000000-0000-0000-0000-0000000000b3', 'Test Inv Mechanic', 'mechanic');
+
+insert into public.staff_locations (staff_id, location_id) select id, 'b1a00000-0000-4000-8000-000000000001' from public.staff on conflict do nothing;
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),

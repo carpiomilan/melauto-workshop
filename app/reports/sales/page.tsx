@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BUSINESS } from "@/lib/business";
+import { myBranches } from "@/lib/branch";
 import { customerName, DATE, ddmmyyyy, money } from "@/lib/format";
 import { requireStaff } from "@/lib/staff";
 import { addDays, todayISO } from "@/lib/time";
@@ -40,6 +40,7 @@ async function Report({ searchParams }: { searchParams: Promise<Record<string, s
   const { supabase, staff } = await requireStaff();
   if (staff?.role !== "admin" && staff?.role !== "advisor") notFound();
   const sp = await searchParams;
+  const branch = (await myBranches()).current!;
   const today = todayISO();
   let from = typeof sp.from === "string" && DATE.test(sp.from) ? sp.from : today;
   let to = typeof sp.to === "string" && DATE.test(sp.to) ? sp.to : today;
@@ -99,7 +100,7 @@ async function Report({ searchParams }: { searchParams: Promise<Record<string, s
       <div className="mb-4 grid gap-3 text-sm print:hidden">
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/dashboard" className="text-accent hover:underline">← Dashboard</Link>
-          <PrintButton title={`Sales report ${ddmmyyyy(from)} to ${ddmmyyyy(to)} - ${BUSINESS.name}`} />
+          <PrintButton title={`Sales report ${ddmmyyyy(from)} to ${ddmmyyyy(to)} - ${branch.business_name} ${branch.name}`} />
           {presets.map(([label, f, t]) => (
             <Link key={label} href={`/reports/sales?from=${f}&to=${t}`}
               className={`rounded border px-2 py-1 ${f === from && t === to ? "border-accent bg-teal-50 font-bold" : "border-line hover:bg-canvas"}`}>{label}</Link>
@@ -113,7 +114,7 @@ async function Report({ searchParams }: { searchParams: Promise<Record<string, s
       </div>
 
       <header className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div className="text-base font-bold">{BUSINESS.name}</div>
+        <div className="text-base font-bold">{branch.business_name} <span className="font-normal text-muted">· {branch.name}</span></div>
         <div className="text-right">
           <div className="text-xl text-accent">Sales Report</div>
           <div className="text-muted">From: {ddmmyyyy(from)} To: {ddmmyyyy(to)}</div>

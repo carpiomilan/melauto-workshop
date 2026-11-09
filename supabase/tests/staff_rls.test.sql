@@ -1,5 +1,7 @@
 -- RLS check for public.staff. Run: supabase test db
 begin;
+-- Branches (…20261110000000): postgres-side inserts go to Truganina.
+select set_config('app.location', 'b1a00000-0000-4000-8000-000000000001', true);
 create extension if not exists pgtap with schema extensions;
 select plan(12);
 
@@ -14,6 +16,8 @@ insert into public.staff (id, full_name, role, active) values
   ('00000000-0000-0000-0000-00000000000a', 'Test Admin', 'admin', true),
   ('00000000-0000-0000-0000-00000000000b', 'Test Mechanic', 'mechanic', true),
   ('00000000-0000-0000-0000-00000000000d', 'Test Inactive', 'advisor', false);
+
+insert into public.staff_locations (staff_id, location_id) select id, 'b1a00000-0000-4000-8000-000000000001' from public.staff on conflict do nothing;
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),

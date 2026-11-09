@@ -1,5 +1,7 @@
 -- The last active admin can't be demoted, deactivated or deleted. Run: supabase test db
 begin;
+-- Branches (…20261110000000): postgres-side inserts go to Truganina.
+select set_config('app.location', 'b1a00000-0000-4000-8000-000000000001', true);
 create extension if not exists pgtap with schema extensions;
 select plan(6);
 

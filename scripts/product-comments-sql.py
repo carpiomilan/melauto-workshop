@@ -15,9 +15,9 @@ rows = [r for r in csv.DictReader(src.open(encoding="utf-8-sig"))
 sql = ["begin;"]
 for r in rows:
     sql.append(f"update public.products set comment = {q(r.get('comment'))}, job_card_comment = {q(r.get('job_card_comment'))} "
-               f"where item_code = {q(r.get('item_code'))};")
+               f"where item_code = {q(r.get('item_code'))} and location_id = (select id from public.locations where code = 'truganina');")
 sql.append(f"do $$ begin if (select count(*) from public.products where comment is not null or job_card_comment is not null) <> {len(rows)} "
-           "then raise exception 'product comment count mismatch'; end if; end $$;")
+           "then raise exception 'product comment count mismatch'; end if; end $$;")  # ponytail: counts all branches; fine while only Truganina has comments
 sql.append("commit;")
 (folder / "product-comments.sql").write_text("\n".join(sql) + "\n")
 print(f"{len(rows)} products with comments -> {folder / 'product-comments.sql'}")

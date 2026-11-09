@@ -1,6 +1,8 @@
 -- Deposits on open job cards, and turning a quote into a job card (migration …110851_deposits).
 -- Runs against the seeded local DB (supabase db reset). Run: supabase test db
 begin;
+-- Branches (…20261110000000): postgres-side inserts go to Truganina.
+select set_config('app.location', 'b1a00000-0000-4000-8000-000000000001', true);
 create extension if not exists pgtap with schema extensions;
 select plan(14);
 
@@ -10,6 +12,8 @@ insert into auth.users (id, email) values
 insert into public.staff (id, full_name, role) values
   ('00000000-0000-0000-0000-0000000000d2', 'Test Dep Advisor', 'advisor'),
   ('00000000-0000-0000-0000-0000000000d3', 'Test Dep Mechanic', 'mechanic');
+
+insert into public.staff_locations (staff_id, location_id) select id, 'b1a00000-0000-4000-8000-000000000001' from public.staff on conflict do nothing;
 
 create function pg_temp.act_as(uid uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
