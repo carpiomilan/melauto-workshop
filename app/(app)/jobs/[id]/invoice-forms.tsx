@@ -106,7 +106,7 @@ export function VoidForm({ action, what = "invoice", copy }: { action: Action; w
   );
 }
 
-/** Admins, before go-live: delete a test document for good, after typing their password. */
+/** Admins in developer mode, before go-live: delete a test document for good. */
 export function DeleteTestForm({ action, what }: { action: Action; what: string }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return (
@@ -119,9 +119,6 @@ export function DeleteTestForm({ action, what }: { action: Action; what: string 
       className="grid gap-2 p-4 text-sm"
     >
       <Message state={state} />
-      <label className="flex flex-col gap-1">Your password
-        <input name="password" type="password" required autoComplete="current-password" className={field} />
-      </label>
       <div>
         <SubmitButton pendingText="Deleting…" className="rounded bg-red-700 px-3 py-1.5 font-bold text-white hover:bg-red-800">Delete permanently</SubmitButton>
       </div>

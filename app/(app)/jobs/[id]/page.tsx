@@ -2,6 +2,7 @@ import Link from "next/link";
 import { xeroConfigured } from "@/lib/xero";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
+import { devModeUntil } from "@/lib/dev-mode";
 import { customerName, money, UUID } from "@/lib/format";
 import { todayISO } from "@/lib/time";
 import { addLine, convertQuote, convertToQuote, copyToNewJob, deleteTestDocument, createCreditNote, deleteLine, updateLine, deletePayment, finaliseJob, recordPayment, updateJob, voidInvoice } from "../actions";
@@ -60,8 +61,8 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
       : { data: { value: "n/a" }, error: null },
   ]);
   for (const r of [payments, credits, parent, cutover]) if (r.error) throw r.error;
-  // Admins, before go-live, on documents made in this app and not in Xero (the DB re-checks all of it).
-  const canDeleteTest = staff?.role === "admin" && !cutover.data && !job.imported_id && !job.xero_invoice_id;
+  // Admins in developer mode, before go-live, on documents made in this app and not in Xero (the DB re-checks all of it).
+  const canDeleteTest = staff?.role === "admin" && !cutover.data && !job.imported_id && !job.xero_invoice_id && (await devModeUntil()) !== null;
   const docName = job.doc_type === "quote" ? "quote" : isCredit ? "credit note" : locked ? "invoice" : "job card";
   // Money: an invoice's paid part excludes what credit notes took off it; a credit note's
   // refunded part excludes what it took off its invoice.
@@ -356,7 +357,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
           </section>
           {canDeleteTest && (
             <section className={panel}>
-              <h2 className={`${head} border-t-red-700`}>Delete (test data)</h2>
+              <h2 className={`${head} border-t-red-700`}>Delete (test data) · developer mode</h2>
               <p className="px-4 pt-3 text-xs text-muted">
                 Only before go-live, for documents made while testing. It goes for good, with its lines and payments, and
                 its number is freed. Switches off once the cutover date is set.

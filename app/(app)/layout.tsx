@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/staff";
 import { logout } from "../login/actions";
 import { SubmitButton } from "../submit-button";
 import { xeroConfigured } from "@/lib/xero";
+import { devModeUntil } from "@/lib/dev-mode";
 import { NavLink } from "./nav-link";
 import { PageSkeleton } from "./page-skeleton";
 import { QuickAddMenu } from "./quick-add-menu";
@@ -126,10 +127,14 @@ async function AdminLink() {
 async function WhoAmI() {
   const { staff } = await requireStaff();
   if (!staff) return null;
+  const dev = staff.role === "admin" && (await devModeUntil()) !== null;
   return (
-    <Link href="/account" className="hover:text-ink hover:underline" title="My account">
-      {staff.full_name} <span className="capitalize">({staff.role})</span>
-    </Link>
+    <>
+      {dev && <Link href="/account" className="rounded bg-red-700 px-2 py-0.5 text-xs font-bold text-white">Developer mode</Link>}
+      <Link href="/account" className="hover:text-ink hover:underline" title="My account">
+        {staff.full_name} <span className="capitalize">({staff.role})</span>
+      </Link>
+    </>
   );
 }
 
