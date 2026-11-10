@@ -141,10 +141,31 @@ Link to them.
 
 ### Who owns what across agents
 
-High-stakes modules stay with **Claude Code**: import/migration scripts, invoice and
-GST logic, Xero sync, RLS/auth policies, and backups. Fallback agents take UI, styling,
-forms, tests and docs. If a fallback agent must touch a high-stakes module, it notes
-that in §6 so the next Claude session reviews the diff.
+**From 2026-11-10 (user's call): Antigravity (Gemini 4 Argon or Opus 5.5) may do real
+backend work**, including migrations, RLS, invoice/GST, import and Xero code, under the
+review protocol below. Claude Code (Sonnet 5.5 high while Opus usage is out) reviews
+every change before it goes live. Prefer Antigravity's Opus 5.5 for: migrations that
+touch RLS, security-definer functions, branches, money triggers (finalise, payments,
+void, credit notes), the importer and the cutover reset.
+
+**Review protocol (every backend change, every agent):**
+1. **Work on a git branch**, never on `main`. One task per branch, small commits.
+2. **Never** push migrations, deploy, connect to live, or edit `.env*` / Vercel env vars.
+   The user does those after review. Never edit a migration that is already live: write
+   a new one. List live migrations with the MCP `list_migrations`.
+3. **Every DB change ships with pgTAP tests** in `supabase/tests/`, including the
+   failure cases (wrong role, other branch, finalised/voided, imported, in Xero). A
+   change without tests isn't ready for review.
+4. **Before asking for review**, run and paste the results into §6: `npx tsc --noEmit`,
+   `npm run lint`, `npm run build`, `supabase db reset` then `supabase test db`
+   (155 checks at 2026-11-10, plus the new ones; all must pass).
+5. **The reviewer** (Claude Code) reads the whole diff (`git diff main...<branch>`),
+   re-runs step 4, and checks the invariants in §3 one by one, plus: new tables have
+   `revoke all` + explicit grants + RLS + the "current branch only" restrictive policy
+   (or follow a parent); security-definer functions check the role AND the branch;
+   stored totals are never recomputed; no customer data in code, tests or chat; the
+   shared-Resend rules; `.vercelignore` untouched. Only then merge to `main`.
+6. Anything the reviewer isn't sure about waits for an Opus session.
 
 ---
 
@@ -702,3 +723,4 @@ Format: `YYYY-MM-DD · agent/model · what happened · anything the next agent m
 - 2026-11-10 · Claude Code / Opus 5.5 · Deployed email to customer (`workshop-2myopbktn`, upload checked clean). Waiting on the user's test send to their own address.
 - 2026-11-10 · Claude Code / Opus 5.5 · First live send failed: "input directory /var/task/node_modules/@sparticuz/chromium/bin does not exist" (the binaries aren't imported, so tracing skipped them). Fixed with `outputFileTracingIncludes` keyed `"/jobs/*"`: keys are globs, so "/jobs/[id]" never matched (brackets = character class) and the route group isn't part of the key. Verified in `.next/server/app/(app)/jobs/[id]/page.js.nft.json`.
 - 2026-11-10 · Claude Code / Opus 5.5 · User confirmed the live test email arrived with the PDF. Email to customer is done.
+\n- 2026-11-10 · Claude Code / Opus 5.5 · Handover prep: user is switching this session to Sonnet 5.5 high (weekly Opus limit) and letting Antigravity (Gemini 4 Argon / Opus 5.5) do backend work. Replaced the Claude-only rule with a review protocol in §3 (branches, no live actions, pgTAP required, reviewer re-runs checks and walks the invariants).\n
